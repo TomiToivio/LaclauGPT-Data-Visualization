@@ -6,7 +6,7 @@
 
 # Codex operation
 
-**Branch policy:** `main` is the active development branch; create short-lived branches from `main` and merge validated changes back. Research phases (Paper 1–4) do not determine Git branch selection, and historical `phase-N` branches are inert snapshots rather than development targets.
+**Branch policy:** `main` is the active development branch; create short-lived branches from `main` and merge validated changes back. The retired paper phases do not govern development, and historical `phase-N` branches are inert snapshots rather than development targets.
 
 Codex and other coding agents must follow `AGENTS.md` and `skills/laclaugpt-data-visualization/SKILL.md`.
 
