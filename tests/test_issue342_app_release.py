@@ -234,15 +234,18 @@ def test_two_copies_install_and_updating_one_leaves_the_other_alone(tmp_path):
         stamp_b = (copy_b / "current").resolve().name
         assert stamp_a and stamp_b
 
-        # Update one copy only; the other must keep serving exactly what it had.
+        # Update one copy only; the other must keep serving exactly what it had. A different bundle is a
+        # different release (its file digests differ, and a release is immutable), so copy-a advances and
+        # copy-b must not move at all.
         updated = _install(second_bundle, copy_a, health_url, bindir)
         assert updated.returncode == 0, updated.stderr
-        assert (
-            copy_a / "current"
-        ).resolve().name == stamp_a  # same stamp: same manifest, re-installed
+        advanced = (copy_a / "current").resolve().name
+        assert advanced != stamp_a, "a different bundle must become a new release"
         assert (copy_b / "current").resolve().name == stamp_b
         assert (copy_a / "releases").exists() and (copy_b / "releases").exists()
         assert (copy_a / "releases") != (copy_b / "releases")
+        assert len(list((copy_a / "releases").iterdir())) == 2
+        assert len(list((copy_b / "releases").iterdir())) == 1
     finally:
         server.shutdown()
 

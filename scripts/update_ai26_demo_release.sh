@@ -90,6 +90,15 @@ if [[ "$DRY_RUN" == "1" ]]; then
   exit 0
 fi
 
+restart() { systemctl restart "$SERVICE" 2>/dev/null || systemctl --user restart "$SERVICE"; }
+healthy() {
+  for _ in $(seq 1 30); do
+    if curl -fsS --max-time 2 "$HEALTH_URL" >/dev/null 2>&1; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
 # 2. Stage the release beside the live one; never write into `current`.
 mkdir -p "$ROOT/releases"
 # Serialize updates per instance and never replace an immutable release.
@@ -98,6 +107,17 @@ flock -x 9
 PREVIOUS=""
 if [[ -L "$CURRENT" ]]; then PREVIOUS=$(readlink -f "$CURRENT"); fi
 if [[ -e "$TARGET" || -L "$TARGET" ]]; then
+  # Releases are immutable, but re-installing the release that is already current is not an error: an
+  # operator retrying a deploy, or a script run twice, must end in the same healthy state rather than in a
+  # stamp collision. Verify what is live and say so plainly (#360).
+  if [[ -n "$PREVIOUS" && "$PREVIOUS" == "$TARGET" ]]; then
+    if healthy; then
+      echo "already current: $STAMP"
+      exit 0
+    fi
+    echo "health check failed for the current release $STAMP" >&2
+    exit 1
+  fi
   echo "release already exists; choose a new stamp" >&2
   exit 2
 fi
@@ -122,15 +142,6 @@ mv -T "$STAGE" "$TARGET"
 # 3. Switch atomically and prove the service is healthy afterwards.
 ln -sfn "$TARGET" "$CURRENT.tmp"
 mv -Tf "$CURRENT.tmp" "$CURRENT"
-
-restart() { systemctl restart "$SERVICE" 2>/dev/null || systemctl --user restart "$SERVICE"; }
-healthy() {
-  for _ in $(seq 1 30); do
-    if curl -fsS --max-time 2 "$HEALTH_URL" >/dev/null 2>&1; then return 0; fi
-    sleep 1
-  done
-  return 1
-}
 
 if restart && healthy; then
   echo "updated: $CURRENT -> $TARGET"
