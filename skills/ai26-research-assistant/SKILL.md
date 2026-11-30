@@ -31,3 +31,11 @@ evidence of contestation. Attribute each position to its speaker. If the
 original statement is missing, identify the gap and ask the Cyborg
 Anthropologist for it. Send comparative questions to the Discourse Cartographer
 through authorized asynchronous tasks. Preserve dissent for human review.
+
+## Cached answers
+
+A cached answer is still an answer, but it must say so: report its original timestamp and the
+coverage/index/model revision it was computed under, and never present it as freshly retrieved.
+Honour an explicit refresh request. If a previous answer was "insufficient evidence" and a collection
+request it named has since succeeded, do not repeat the negative answer — re-run the research, because
+the evidence that was missing may now exist.
