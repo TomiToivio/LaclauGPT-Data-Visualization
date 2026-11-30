@@ -224,24 +224,29 @@ class LiveSnapshot:
     page_size: int
 
 
-def load_ai26_snapshot(settings: Settings, *, limit: int = DEFAULT_PAGE_SIZE) -> LiveSnapshot:
+def load_ai26_snapshot(settings: Settings, *, limit: int | None = DEFAULT_PAGE_SIZE) -> LiveSnapshot:
     """Read a bounded project-scoped snapshot using canonical durable analysis results."""
     if not settings.mongodb_uri:
         raise RuntimeError("AI26 dashboard requires a private MongoDB URI")
-    limit = max(1, min(int(limit), MAX_PAGE_SIZE))
+    limit = max(1, min(int(limit), MAX_PAGE_SIZE)) if limit is not None else None
     names = ai26_collection_names(settings)
     query = {"project_id": AI26_PROJECT_ID}
     started = time.perf_counter()
     client = _mongo_client(settings)
     try:
         db = client[settings.mongodb_database]
-        records = list(db[names["records"]].find(query).sort("_id", -1).limit(limit))
-        analyses = list(db[names["analyzed"]].find(query).sort("_id", -1).limit(limit))
-        processing = list(db[names["processing"]].find(query).sort("_id", -1).limit(limit))
+        def read(name: str):
+            cursor = db[names[name]].find(query).sort("_id", -1)
+            return list(cursor.limit(limit)) if limit is not None else list(cursor)
+
+        records = read("records")
+        analyses = read("analyzed")
+        # Public credentials need no access to operational collections.
+        processing = [] if settings.demo_mode else read("processing")
         counts = {
             "records": db[names["records"]].count_documents(query),
             "analyzed": db[names["analyzed"]].count_documents(query),
-            "processing": db[names["processing"]].count_documents(query),
+            "processing": 0 if settings.demo_mode else db[names["processing"]].count_documents(query),
         }
         newest_analyzed = db[names["analyzed"]].find_one(
             {**query, "created_at": {"$exists": True, "$ne": None}},
@@ -283,7 +288,7 @@ def load_ai26_snapshot(settings: Settings, *, limit: int = DEFAULT_PAGE_SIZE) ->
         newest_analyzed_at=newest_analyzed_at,
         analyzed_age_hours=analyzed_age_hours,
         query_ms=int((time.perf_counter() - started) * 1000),
-        page_size=limit,
+        page_size=limit if limit is not None else len(merged),
     )
 
 
@@ -728,7 +733,7 @@ def _networks(
     if not graph["edges"]:
         st.info("No explicit relations match this combination of filters.")
     else:
-        html(graph_html(graph), height=730, scrolling=True)
+        html(graph_html(graph, public_demo=public_demo), height=730, scrolling=True)
         if not public_demo:
             st.download_button(
                 "Download visible graph JSON",
@@ -932,7 +937,7 @@ def run_demo(settings: Settings) -> None:
     """
     st.set_page_config(page_title="LaclauGPT AI26 Public Demo", layout="wide")
     render_header()
-    st.caption("Public demonstration copy of the AI26 research dashboard · read-only")
+    st.caption("Public demonstration of non-official AI26 research · read-only")
     st.warning(CAVEAT)
     if settings.project_id.casefold() != AI26_PROJECT_ID:
         # Issue #342: EP24 is an official university project and is permanently out of scope for
@@ -944,14 +949,14 @@ def run_demo(settings: Settings) -> None:
     networks_settings: Settings | None = None
     if live:
         try:
-            snapshot = load_ai26_snapshot(settings, limit=DEFAULT_PAGE_SIZE)
+            snapshot = load_ai26_snapshot(settings, limit=None)
         except (OSError, RuntimeError, ValueError, TimeoutError) as exc:
             st.error("The AI26 data source is unavailable for this demo copy.")
             st.caption(f"Error category: {type(exc).__name__}. No records were loaded.")
             return
         frame = snapshot.frame
         st.info(
-            f"Live AI26 data: {len(frame)} analysed records · newest analysis "
+            f"Live AI26 data: {len(frame)} records · newest analysis "
             f"{snapshot.newest_analyzed_at or 'not recorded'} · DNA and SNA are experimental "
             "Phase 2 products"
         )
@@ -966,7 +971,9 @@ def run_demo(settings: Settings) -> None:
             f"Demo data: {len(frame)} records · data as of {settings.demo_as_of or 'not recorded'} · "
             "DNA and SNA are experimental Phase 2 products"
         )
+    frame.attrs["public_demo"] = True
     filtered, _filters = _sidebar(frame)
+    filtered.attrs["public_demo"] = True
     st.sidebar.caption("Public demo · read-only · no writes, no review changes")
     renderers = (
         lambda: _explore(filtered),

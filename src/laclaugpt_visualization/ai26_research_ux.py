@@ -87,7 +87,7 @@ def researcher_table(frame: pd.DataFrame) -> pd.DataFrame:
     """Project the researcher-visible allowlist; never fall back to the raw frame."""
     table = pd.DataFrame(index=frame.index)
     for field, label in BROWSER_FIELDS.items():
-        if field in frame:
+        if field in frame and not (frame.attrs.get("public_demo") and field == "review_status"):
             if field == "source_timestamp":
                 table[label] = utc_dates(frame).dt.strftime("%Y-%m-%d %H:%M").fillna("")
             else:
@@ -323,7 +323,9 @@ def render_record_picker(frame: pd.DataFrame, key: str):
         labels[url] = f"{i}. {title[:100]} · {platform}"
     selected = st.selectbox("Read source record", options, format_func=labels.get, key=key)
     row = records.loc[selected]
-    render_record_details(row)
+    render_record_details(row, public_demo=bool(frame.attrs.get("public_demo")))
+    if frame.attrs.get("public_demo"):
+        return row
     from laclaugpt_visualization.provenance import provenance_frame, safe_provenance_events
 
     with st.expander("Safe provenance (technical details)"):
@@ -334,7 +336,18 @@ def render_record_picker(frame: pd.DataFrame, key: str):
     return row
 
 
-def render_record_details(row: Mapping):
+def _public_detail(value):
+    """Keep human-readable coding labels; omit technical identifiers and review fields."""
+    if isinstance(value, Mapping):
+        return {key: _public_detail(item) for key, item in value.items()
+                if key in {"name", "label", "text", "description", "summary", "kind",
+                           "type", "stance", "polarity", "role", "value", "confidence"}}
+    if isinstance(value, (list, tuple)):
+        return [_public_detail(item) for item in value]
+    return value
+
+
+def render_record_details(row: Mapping, *, public_demo: bool = False):
     import streamlit as st
 
     st.markdown("##### Source evidence")
@@ -359,16 +372,21 @@ def render_record_details(row: Mapping):
                 continue
             with st.expander(label, expanded=field in {"human_readable_summary", "summary"}):
                 st.text(content)
-    st.markdown("##### Analysis and review")
+    st.markdown("##### Analysis" if public_demo else "##### Analysis and review")
     st.caption(
         "Analytical coding is provisional unless explicitly reviewed. "
         "Missing output is not evidence of absence."
     )
-    for key in ("analysis_status", "review_status"):
+    for key in (("analysis_status",) if public_demo else ("analysis_status", "review_status")):
         status = readable(row.get(key)) or "Unavailable"
         st.text(f"{key.replace('_', ' ').capitalize()}: {status}")
     for field, label in DETAIL_FIELDS.items():
-        if content := readable(row.get(field)):
+        if public_demo and field == "evidence":
+            continue
+        value = row.get(field)
+        if public_demo:
+            value = _public_detail(value)
+        if content := readable(value):
             with st.expander(label):
                 st.text(content)
 
