@@ -194,3 +194,48 @@ same manifest, so a visitor always sees which snapshot is live.
 - The demo unit and release switch in §5b assume the bundle source. A live demo needs neither the
   bundle nor the switch: it reads the store on each rerun, so a release is a code deploy plus a
   restart, and freshness is read from the banner rather than from a manifest.
+
+## 9. Repeatable independent copies and the owner decision
+
+The 2026-11-27 owner decision supersedes the private nine-tab UI on port 8504.
+The existing service must explicitly use `LACLAUGPT_VIS_DEMO_MODE=1`,
+`LACLAUGPT_VIS_DEMO_SOURCE=live` and `LACLAUGPT_VIS_PROJECT_ID=ai26`.
+Do not change its private network binding or start another Laskin service.
+The same profile is used for Jeeves. The live public path reads all matching
+records and analyses, not the research dashboard's bounded operational window;
+graph previews remain bounded and report truncation. Do not grant it access to
+processing or review collections. An administrator must confirm dedicated
+AI26-only database/collection permissions (including physically separated
+graph collections if shared); inspect privileges rather than attempt writes
+against production data.
+
+### Application archive (separate from data)
+
+On a trusted build checkout, choose the tested source commit, then run:
+
+```bash
+revision=$(git rev-parse HEAD)
+git archive --format=tar.gz --prefix=ai26-app/ -o "ai26-app-$revision.tar.gz" "$revision"
+sha256sum "ai26-app-$revision.tar.gz" > "ai26-app-$revision.tar.gz.sha256"
+```
+
+The archive contains tracked application source, bundled offline graph assets,
+installation metadata and license. Transfer archive and checksum over the
+approved channel. Never include local runtime directories, environment files,
+or research exports. On each copy host, verify the checksum and extract into
+a separate release directory; install Python 3.11+ and run
+`python -m venv .venv && .venv/bin/pip install '.[remote]'` inside the
+extracted application. Use a separate service identity, port, working
+directory, and data directory per copy. Use the previous release directory
+for code rollback; the existing bundle switch handles data rollback.
+Dependency ranges in pyproject are not an exact lock: record installed
+versions for a tested release before promotion.
+
+For a live copy, configure ONLY the approved AI26 read-only feed in a private
+environment file. For a disconnected copy configure bundle mode explicitly
+and point it at a verified AI26-only snapshot. Never transfer production
+data through Git. Run the synthetic exporter in an isolated test directory
+and exercise both installations before configuring the approved feed.
+A healthy Streamlit endpoint alone is not proof of a correct or safe data
+feed. Verify the three tabs, filters, graph payload, record details, data
+freshness, full source counts, and separate credentials before promotion.
