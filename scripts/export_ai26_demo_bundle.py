@@ -127,6 +127,75 @@ ALLOWED_OBJECT = (
 )
 
 
+#: Graph fields a public copy needs for the Networks view. The upstream `kg_*` rows carry
+#: provenance (including evidence ids), review status and internal properties; those are
+#: deliberately not part of the public artifact.
+PUBLIC_GRAPH_META = frozenset({"project_id", "schema_version", "base_uri", "snapshot_sha256"})
+PUBLIC_NODE = (
+    "id",
+    "kind",
+    "label",
+    "layer",
+    "uri",
+    "valid_from",
+    "valid_to",
+    "assertion_kind",
+)
+PUBLIC_EDGE = (
+    "id",
+    "source",
+    "target",
+    "kind",
+    "layer",
+    "weight",
+    "directed",
+    "assertion_kind",
+    "valid_from",
+    "valid_to",
+)
+
+
+def public_graph(graph: Mapping[str, Any]) -> dict[str, Any]:
+    """Reduce an AnalyticalGraph to the fields the public Networks view may render.
+
+    The graph is a second data surface beside ``records.jsonl``. It is not enough to allowlist
+    record fields: upstream nodes and edges carry ``provenance`` (evidence ids, run ids), review
+    state and internal properties. This projection keeps stable identity, labels, layer,
+    endpoints and the one provenance field the view uses to match an edge to a public record —
+    ``source_url`` — and drops the rest at every depth.
+    """
+    if str(graph.get("project_id") or "").casefold() != "ai26":
+        raise ValueError("public graph must belong to AI26")
+    nodes: list[dict[str, Any]] = []
+    for node in graph.get("nodes") or []:
+        if not isinstance(node, Mapping):
+            continue
+        kept = {key: node[key] for key in PUBLIC_NODE if node.get(key) not in (None, "", [], {})}
+        if kept.get("id"):
+            nodes.append(kept)
+    edges: list[dict[str, Any]] = []
+    for edge in graph.get("edges") or []:
+        if not isinstance(edge, Mapping):
+            continue
+        kept = {key: edge[key] for key in PUBLIC_EDGE if edge.get(key) not in (None, "", [], {})}
+        if not kept.get("id") or not kept.get("source") or not kept.get("target"):
+            continue
+        provenance = edge.get("provenance")
+        source_url = ""
+        if isinstance(provenance, Mapping):
+            source_url = str(provenance.get("source_url") or "").strip()
+        if source_url:
+            kept["provenance"] = {"source_url": source_url}
+        edges.append(kept)
+    out: dict[str, Any] = {
+        key: graph[key] for key in PUBLIC_GRAPH_META if graph.get(key) not in (None, "", [], {})
+    }
+    out["nodes"] = nodes
+    out["edges"] = edges
+    if graph.get("input_truncated") is True:
+        out["input_truncated"] = True
+    return out
+
 #: Keys that must never appear anywhere in a public payload, at any depth. `prune_private` removes
 #: them from the analysis section it knows about; this list is what an audit checks *after* pruning,
 #: so a payload assembled by another path — a graph, a future field, a hand-built row — is held to
@@ -157,34 +226,6 @@ FORBIDDEN_ANYWHERE = frozenset(
 FORBIDDEN_WHEN_NESTED = frozenset({"_id"})
 
 
-def audit_public_payload(payload: Any, *, _path: str = "$") -> list[str]:
-    """Return every reason this payload may not be published, at any depth (issue #366, S7).
-
-    Fail-closed and recursive: dicts, lists and everything inside them. A key that should not be
-    there is a violation even if its value is empty, because the next change could fill it. Values
-    are checked for the two things that leak silently: a foreign project scope, and a connection
-    string.
-    """
-    problems: list[str] = []
-    if isinstance(payload, dict):
-        for key, value in payload.items():
-            here = f"{_path}.{key}"
-            lowered = str(key).casefold()
-            if lowered in FORBIDDEN_ANYWHERE:
-                problems.append(f"{here}: private field {key!r} must not be published")
-            elif lowered in FORBIDDEN_WHEN_NESTED and lowered.startswith("_"):
-                problems.append(f"{here}: database identifier must not be published")
-            if lowered == "project_id" and str(value).casefold() != "ai26":
-                problems.append(f"{here}: project_id {value!r} is outside AI26 scope")
-            problems.extend(audit_public_payload(value, _path=here))
-    elif isinstance(payload, list):
-        for index, item in enumerate(payload):
-            problems.extend(audit_public_payload(item, _path=f"{_path}[{index}]"))
-    elif isinstance(payload, str):
-        lowered = payload.casefold()
-        if lowered.startswith(("mongodb://", "mongodb+srv://", "s3://", "redis://")):
-            problems.append(f"{_path}: connection string must not be published")
-    return problems
 
 
 def prune_private(value: Any) -> Any:
@@ -200,6 +241,57 @@ def prune_private(value: Any) -> Any:
     if isinstance(value, list):
         return [prune_private(item) for item in value]
     return value
+
+
+# A second, fail-closed check on *emitted* payloads, not just the input allowlist.
+# Graph nodes need structural IDs; record payloads must never include internal identifiers.
+PUBLIC_PRIVATE_RECORD_KEYS = PRIVATE_KEYS | frozenset({
+    "raw_capture", "raw_metadata", "source_native_ids", "media_references",
+    "provenance", "review", "review_state", "evidence", "model_runs",
+    "plugin_results", "credentials", "password", "token", "authorization",
+    "cookie", "endpoint",
+})
+PUBLIC_PRIVATE_GRAPH_KEYS = frozenset({
+    "review_status", "review_state", "review", "provenance", "provenance_id",
+    "evidence_ids", "evidence_id", "evidence", "object_id", "relation_id",
+    "codebook_refs", "metadata", "raw_capture", "raw_metadata", "source_native_ids",
+    "model_runs", "plugin_results", "credentials", "password", "token",
+    "authorization", "cookie", "endpoint",
+})
+
+
+def collect_public_violations(value: Any, *, graph: bool = False, location: str = "$") -> list[str]:
+    """Collect private-field and connection-string violations without echoing private values."""
+    forbidden = (PUBLIC_PRIVATE_GRAPH_KEYS if graph else PUBLIC_PRIVATE_RECORD_KEYS) | FORBIDDEN_ANYWHERE | FORBIDDEN_WHEN_NESTED
+    problems: list[str] = []
+    if isinstance(value, Mapping):
+        for key, child in value.items():
+            if not isinstance(key, str):
+                problems.append(f"non-string public field at {location}")
+                continue
+            path = f"{location}.{key}"
+            # The public Networks view uses only this exact edge provenance field.
+            public_edge_url = (graph and key == "provenance" and location.startswith("$.edges[")
+                               and location.endswith("]") and isinstance(child, Mapping)
+                               and set(child) == {"source_url"} and isinstance(child["source_url"], str))
+            if key.casefold() in forbidden and not public_edge_url:
+                problems.append(f"forbidden public field at {path}")
+            if key.casefold() == "project_id" and str(child).strip().casefold() != "ai26":
+                problems.append(f"non-AI26 project at {path}")
+            problems.extend(collect_public_violations(child, graph=graph, location=path))
+    elif isinstance(value, (list, tuple)):
+        for index, child in enumerate(value):
+            problems.extend(collect_public_violations(child, graph=graph, location=f"{location}[{index}]"))
+    elif isinstance(value, str) and value.casefold().startswith(("mongodb://", "mongodb+srv://", "s3://", "redis://")):
+        problems.append(f"connection string must not be published at {location}")
+    return problems
+
+
+def audit_public_payload(value: Any, *, graph: bool = False, location: str = "$") -> None:
+    """Reject any violations in the emitted public payload."""
+    problems = collect_public_violations(value, graph=graph, location=location)
+    if problems:
+        raise ValueError("; ".join(problems[:10]))
 
 
 def _public_object(value: Any) -> Any:
@@ -490,9 +582,9 @@ def write_bundle(
     # refuses the whole export rather than shipping a bundle that needs a human to notice a leak.
     leaks: list[str] = []
     for index, row in enumerate(kept):
-        leaks.extend(audit_public_payload(row, _path=f"records[{index}]"))
+        leaks.extend(collect_public_violations(row, location=f"records[{index}]"))
     if graph is not None:
-        leaks.extend(audit_public_payload(graph, _path="graph"))
+        leaks.extend(collect_public_violations(graph, graph=True))
     if leaks:
         shown = "\n  ".join(leaks[:10])
         raise ValueError(
@@ -591,36 +683,25 @@ def _readme(manifest: Mapping[str, Any]) -> str:
 def _mongo_target_from_env() -> tuple[str, str] | None:
     """Return the AI26 store target, or ``None`` when the environment names neither family.
 
-    Two generations of private configuration name the same database differently: the dashboard
-    reads ``LACLAUGPT_VIS_MONGODB_URI``/``_DATABASE`` (issue #330) while this exporter read
-    ``LACLAUGPT_MONGODB_URI``/``_DATABASE``. Requiring an operator to translate one into the other
-    by hand is how a bundle gets built from the wrong store, so both are accepted; the exporter's
-    own names win when both are set, which keeps existing calls working unchanged.
+    Accept either complete variable family. Refuse partial families and conflicting values;
+    silently choosing a precedence can export a different store while producing valid hashes.
+    Error messages intentionally disclose variable names, not URIs or credentials.
     """
-    exporter_uri = os.environ.get("LACLAUGPT_MONGODB_URI")
-    dashboard_uri = os.environ.get("LACLAUGPT_VIS_MONGODB_URI")
-    exporter_db = os.environ.get("LACLAUGPT_MONGODB_DATABASE")
-    dashboard_db = os.environ.get("LACLAUGPT_VIS_MONGODB_DATABASE")
-
-    # Issue #366 (B4): accepting two names is convenient; accepting two *values* is how a bundle is
-    # built from a different store than the one that was approved. Disagreement is a configuration
-    # error, not a precedence question.
-    if exporter_uri and dashboard_uri and exporter_uri != dashboard_uri:
-        raise ValueError(
-            "LACLAUGPT_MONGODB_URI and LACLAUGPT_VIS_MONGODB_URI disagree: the exporter and the "
-            "dashboard must name the same store; refusing to export from either"
-        )
-    if exporter_db and dashboard_db and exporter_db != dashboard_db:
-        raise ValueError(
-            "LACLAUGPT_MONGODB_DATABASE and LACLAUGPT_VIS_MONGODB_DATABASE disagree: the exporter "
-            "and the dashboard must name the same database; refusing to export from either"
-        )
-
-    uri = exporter_uri or dashboard_uri
-    database = exporter_db or dashboard_db
-    if not uri or not database:
-        return None
-    return uri, database
+    legacy = (os.environ.get("LACLAUGPT_MONGODB_URI", "").strip(),
+              os.environ.get("LACLAUGPT_MONGODB_DATABASE", "").strip())
+    dashboard = (os.environ.get("LACLAUGPT_VIS_MONGODB_URI", "").strip(),
+                 os.environ.get("LACLAUGPT_VIS_MONGODB_DATABASE", "").strip())
+    if any(legacy) and not all(legacy):
+        raise ValueError("incomplete LACLAUGPT_MONGODB_URI / _DATABASE pair")
+    if any(dashboard) and not all(dashboard):
+        raise ValueError("incomplete LACLAUGPT_VIS_MONGODB_URI / _DATABASE pair")
+    if all(legacy) and all(dashboard) and legacy != dashboard:
+        raise ValueError("conflicting LACLAUGPT and LACLAUGPT_VIS MongoDB targets")
+    if all(legacy):
+        return legacy
+    if all(dashboard):
+        return dashboard
+    return None
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -678,7 +759,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(manifest, indent=2, sort_keys=True))
         return 0
 
-    target = _mongo_target_from_env()
+    try:
+        target = _mongo_target_from_env()
+    except ValueError as exc:
+        parser.error(str(exc))
     if target is None:
         parser.error(
             "LACLAUGPT_MONGODB_URI / _DATABASE are required "
@@ -691,14 +775,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         db = client[database]
         graph = None
         if args.graph:
-            graph = json.loads(Path(args.graph).read_text(encoding="utf-8"))
+            graph = public_graph(json.loads(Path(args.graph).read_text(encoding="utf-8")))
         elif args.graph_from_mongo:
             meta = db["kg_meta"].find_one({"project_id": "ai26"}, {"_id": 0})
             if meta is None:
                 parser.error("AI26 kg_meta is missing; cannot export the graph")
             nodes = list(db["kg_nodes"].find({"project_id": "ai26"}, {"_id": 0}))
             edges = list(db["kg_edges"].find({"project_id": "ai26"}, {"_id": 0}))
-            graph = {**meta, "nodes": nodes, "edges": edges}
+            graph = public_graph({**meta, "nodes": nodes, "edges": edges})
 
         query = {"project_id": "ai26"}
         # The private sections never leave the store, not even into a Python dict. Named so the bounded

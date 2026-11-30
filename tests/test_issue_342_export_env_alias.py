@@ -7,9 +7,8 @@ start until the operator translated the two by hand. That translation is exactly
 bundle gets built from the wrong store — the failure would be silent, because every file in the
 bundle would still be internally consistent.
 
-These tests pin both families, their precedence, and the refusal when neither is present.
+These tests pin both families and fail-closed rejection of conflicting or partial settings.
 """
-
 from __future__ import annotations
 
 import importlib.util
@@ -55,37 +54,43 @@ def test_the_exporter_variables_still_work(monkeypatch):
     assert bundle._mongo_target_from_env() == ("mongodb://legacy-host:27017", "vasama_ai")
 
 
-def test_two_disagreeing_stores_are_refused_instead_of_ranked(monkeypatch):
-    """Issue #366 (B4): this used to pick a winner. A bundle built from a different store than the
-    one the dashboard shows is not a precedence question, it is a misconfiguration, so it fails."""
+def test_conflicting_database_families_fail_closed_without_exposing_values(monkeypatch):
     monkeypatch.setenv("LACLAUGPT_MONGODB_URI", "mongodb://chosen:27017")
     monkeypatch.setenv("LACLAUGPT_MONGODB_DATABASE", "chosen_db")
     monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_URI", "mongodb://dashboard:27017")
     monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_DATABASE", "dashboard_db")
 
-    with pytest.raises(ValueError, match="disagree"):
+    with pytest.raises(ValueError, match="conflicting") as error:
         bundle._mongo_target_from_env()
+    assert "chosen" not in str(error.value)
+    assert "dashboard_db" not in str(error.value)
 
 
-def test_agreeing_families_export_the_named_store(monkeypatch):
-    """The same store named twice is one store, and both variable families may be in use."""
-    monkeypatch.setenv("LACLAUGPT_MONGODB_URI", "mongodb://chosen:27017")
-    monkeypatch.setenv("LACLAUGPT_MONGODB_DATABASE", "chosen_db")
-    monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_URI", "mongodb://chosen:27017")
-    monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_DATABASE", "chosen_db")
-
-    assert bundle._mongo_target_from_env() == ("mongodb://chosen:27017", "chosen_db")
+def test_matching_database_families_are_accepted(monkeypatch):
+    for prefix in ("LACLAUGPT", "LACLAUGPT_VIS"):
+        monkeypatch.setenv(f"{prefix}_MONGODB_URI", "mongodb://same:27017")
+        monkeypatch.setenv(f"{prefix}_MONGODB_DATABASE", "ai26")
+    assert bundle._mongo_target_from_env() == ("mongodb://same:27017", "ai26")
 
 
 def test_a_half_configured_environment_is_refused(monkeypatch):
     """A URI without a database, or the reverse, must fail rather than guess a default."""
     monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_URI", "mongodb://demo-host:27017")
-    assert bundle._mongo_target_from_env() is None
+    with pytest.raises(ValueError, match="incomplete"):
+        bundle._mongo_target_from_env()
 
     monkeypatch.delenv("LACLAUGPT_VIS_MONGODB_URI")
     monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_DATABASE", "ai26")
-    assert bundle._mongo_target_from_env() is None
+    with pytest.raises(ValueError, match="incomplete"):
+        bundle._mongo_target_from_env()
 
 
 def test_no_environment_is_refused():
     assert bundle._mongo_target_from_env() is None
+
+
+def test_two_partial_families_cannot_be_combined(monkeypatch):
+    monkeypatch.setenv("LACLAUGPT_MONGODB_URI", "mongodb://store-a:27017")
+    monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_DATABASE", "ai26")
+    with pytest.raises(ValueError, match="incomplete"):
+        bundle._mongo_target_from_env()

@@ -72,7 +72,7 @@ def main() -> int:
             continue
         built += 1
         deepest = max(deepest, depth(row))
-        violations.extend(exporter.audit_public_payload(row, _path=f"results[{index}]"))
+        violations.extend(exporter.collect_public_violations(row, location=f"results[{index}]"))
 
     summary = {
         "results_scanned": scanned,

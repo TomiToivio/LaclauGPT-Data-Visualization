@@ -54,7 +54,7 @@ def test_disagreeing_uris_fail_closed(monkeypatch) -> None:
     try:
         exporter._mongo_target_from_env()
     except ValueError as exc:
-        assert "disagree" in str(exc)
+        assert "conflicting" in str(exc) or "incomplete" in str(exc)
     else:  # pragma: no cover - the gate exists precisely to stop this
         raise AssertionError("two different stores were accepted")
 
@@ -67,7 +67,7 @@ def test_disagreeing_databases_fail_closed(monkeypatch) -> None:
     try:
         exporter._mongo_target_from_env()
     except ValueError as exc:
-        assert "disagree" in str(exc)
+        assert "conflicting" in str(exc) or "incomplete" in str(exc)
     else:  # pragma: no cover
         raise AssertionError("two different databases were accepted")
 
@@ -80,7 +80,7 @@ def test_a_nested_review_status_is_caught_at_any_depth() -> None:
             "levels": {"deeper": {"analysis": {"rows": [{"evidence_ids": ["ev:1"]}]}}},
         },
     }
-    problems = exporter.audit_public_payload(payload)
+    problems = exporter.collect_public_violations(payload)
     assert any("review_status" in problem for problem in problems)
     assert any("evidence_ids" in problem for problem in problems)
 
@@ -92,7 +92,7 @@ def test_a_clean_payload_passes() -> None:
         "content": {"title": "t", "text": "body"},
         "analysis": {"summary": "s", "entities": [{"label": "actor", "confidence": 0.4}]},
     }
-    assert exporter.audit_public_payload(payload) == []
+    assert exporter.collect_public_violations(payload) == []
 
 
 def test_the_audit_covers_graph_payloads_too() -> None:
@@ -102,11 +102,11 @@ def test_the_audit_covers_graph_payloads_too() -> None:
         "nodes": [{"id": "n1", "label": "actor", "provenance": {"provenance_id": "p1"}}],
         "edges": [],
     }
-    problems = exporter.audit_public_payload(graph)
+    problems = exporter.collect_public_violations(graph)
     assert any("provenance" in problem for problem in problems)
 
 
 def test_a_foreign_project_id_is_refused() -> None:
     payload = {"source_url": "https://example.invalid/a", "project_id": "ep24"}
-    problems = exporter.audit_public_payload(payload)
+    problems = exporter.collect_public_violations(payload)
     assert any("project" in problem.lower() for problem in problems)
