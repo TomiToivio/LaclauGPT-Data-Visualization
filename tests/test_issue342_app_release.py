@@ -237,9 +237,7 @@ def test_two_copies_install_and_updating_one_leaves_the_other_alone(tmp_path):
         # Update one copy only; the other must keep serving exactly what it had.
         updated = _install(second_bundle, copy_a, health_url, bindir)
         assert updated.returncode == 0, updated.stderr
-        assert (
-            copy_a / "current"
-        ).resolve().name == stamp_a  # same stamp: same manifest, re-installed
+        assert (copy_a / "current").resolve().name != stamp_a
         assert (copy_b / "current").resolve().name == stamp_b
         assert (copy_a / "releases").exists() and (copy_b / "releases").exists()
         assert (copy_a / "releases") != (copy_b / "releases")
@@ -252,13 +250,14 @@ def test_a_failed_health_check_rolls_the_copy_back(tmp_path):
     server, health_url = _health_server()
     bindir = _stub_systemctl(tmp_path)
     bundle = _synthetic_bundle(tmp_path, "bundle-a")
+    next_bundle = _synthetic_bundle(tmp_path, "bundle-b")
     root = tmp_path / "copy"
 
     try:
         assert _install(bundle, root, health_url, bindir).returncode == 0
         good = (root / "current").resolve()
         server.shutdown()  # the copy's health endpoint disappears
-        failed = _install(bundle, root, health_url, bindir)
+        failed = _install(next_bundle, root, health_url, bindir)
         assert failed.returncode == 1
         assert "rolled back" in failed.stderr or "health check failed" in failed.stderr
         assert (root / "current").resolve() == good
