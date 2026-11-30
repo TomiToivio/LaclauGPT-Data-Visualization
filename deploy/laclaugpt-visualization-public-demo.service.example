@@ -15,6 +15,8 @@ WorkingDirectory=<demo-root>/app
 Environment=LACLAUGPT_VIS_PROJECT_ID=ai26
 Environment=LACLAUGPT_VIS_DEMO_MODE=true
 Environment=LACLAUGPT_VIS_DEMO_BUNDLE=<demo-root>/current/records.jsonl
+# From the application release manifest; the page prints this revision.
+Environment=LACLAUGPT_VIS_RELEASE_SHA=<release-commit>
 # Optional: only when the bundle carries an AnalyticalGraph export.
 #Environment=LACLAUGPT_VIS_DEMO_GRAPH=<demo-root>/current/graph.json
 Environment=LACLAUGPT_VIS_DEMO_AS_OF=<data-as-of from manifest.json>

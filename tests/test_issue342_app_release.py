@@ -85,6 +85,7 @@ def test_no_virtualenv_test_data_or_environment_file_travels_with_the_release(tm
     offenders = [name for name in names if any(part in name for part in FORBIDDEN_PARTS)]
     assert offenders == []
     assert [name for name in names if name.endswith(".env") or "/.env." in name] == []
+    assert [name for name in names if "/pages/" in name] == []
 
 
 def test_two_builds_of_one_commit_list_the_same_files(tmp_path):
