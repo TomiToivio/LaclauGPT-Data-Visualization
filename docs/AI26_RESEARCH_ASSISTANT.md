@@ -55,3 +55,25 @@ status or answer. The private client submits only the identifiers and contract
 scope to the status endpoint. The service must authorize ownership on every
 lookup. This retrieves one result, including its evidence and delegated jobs.
 Restoring the full conversation requires a service-side history endpoint.
+
+## Daily trend view (read-only, admin profile only)
+
+Analysis publishes the deterministic comparison (`agent_trends`, #602) as JSON. Point the private
+admin dashboard at a published file:
+
+```bash
+LACLAUGPT_VIS_ADMIN_MODE=1 LACLAUGPT_VIS_TRENDS_JSON=/path/to/trends.json \
+LACLAUGPT_VIS_SERVER_HOST=127.0.0.1 LACLAUGPT_VIS_SERVER_PORT=8601 \
+LACLAUGPT_VIS_DEMO_PASSWORD='<private>' \
+python -m streamlit run src/laclaugpt_visualization/ai26_dashboard.py
+```
+
+The section renders only in the admin profile — never in the public demo — and it is deliberately
+subordinate to Analysis's verdict:
+
+- the `verdict` chooses the sentence above the table, so a `coverage_confounded` window cannot be
+  read as movement (the measured case: a 2.6 %→12.5 % "rise" while daily volume fell by a third);
+- the numbers are the published ones, shown as percentages, with no recomputation or ranking;
+- both windows and their record counts are printed, so a reader can see the denominators;
+- an unknown verdict or label status, an incomplete window or an unreadable file is reported as
+  *unavailable* rather than approximated — a newer Analysis must fail loudly here.
