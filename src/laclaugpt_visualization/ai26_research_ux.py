@@ -3,8 +3,10 @@
 Only display transforms live here. No new coding, actor identity resolution, or inference.
 All charts operate on the caller's already-filtered bounded snapshot.
 """
+
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -45,15 +47,53 @@ DETAIL_FIELDS = {
     "evidence": "Evidence",
 }
 # Preserve canonical evidence references, but exclude backend IDs, hashes and arbitrary payloads.
-DETAIL_KEYS = frozenset({
-    "name", "label", "text", "quote", "quotation", "evidence", "evidence_quote",
-    "evidence_text", "description", "summary", "interpretation", "confidence",
-    "uncertainty", "status", "reason", "kind", "type", "role", "start", "end",
-    "selector", "value", "context", "explanation", "evidence_span",
-    "source", "target", "polarity", "stance", "position", "message", "excerpt",
-    "id", "ref", "provenance_id", "evidence_id", "relation", "from_id", "to_id",
-    "source_url", "review_status", "target_id", "note",
-})
+DETAIL_KEYS = frozenset(
+    {
+        "name",
+        "label",
+        "text",
+        "quote",
+        "quotation",
+        "evidence",
+        "evidence_quote",
+        "evidence_text",
+        "description",
+        "summary",
+        "interpretation",
+        "confidence",
+        "uncertainty",
+        "status",
+        "reason",
+        "kind",
+        "type",
+        "role",
+        "start",
+        "end",
+        "selector",
+        "value",
+        "context",
+        "explanation",
+        "evidence_span",
+        "source",
+        "target",
+        "polarity",
+        "stance",
+        "position",
+        "message",
+        "excerpt",
+        "id",
+        "ref",
+        "provenance_id",
+        "evidence_id",
+        "relation",
+        "from_id",
+        "to_id",
+        "source_url",
+        "review_status",
+        "target_id",
+        "note",
+    }
+)
 
 
 def readable(value: Any) -> str:
@@ -98,12 +138,18 @@ def researcher_table(frame: pd.DataFrame) -> pd.DataFrame:
 def category_counts(frame: pd.DataFrame, field: str) -> pd.DataFrame:
     """Count records, explicitly retaining the missing category."""
     if field not in frame:
-        return pd.DataFrame({"Label": [MISSING], "Records": [len(frame)]}) if len(frame) else (
-            pd.DataFrame(columns=["Label", "Records"])
+        return (
+            pd.DataFrame({"Label": [MISSING], "Records": [len(frame)]})
+            if len(frame)
+            else (pd.DataFrame(columns=["Label", "Records"]))
         )
     return (
-        frame[field].map(readable).replace("", MISSING).value_counts()
-        .rename_axis("Label").reset_index(name="Records")
+        frame[field]
+        .map(readable)
+        .replace("", MISSING)
+        .value_counts()
+        .rename_axis("Label")
+        .reset_index(name="Records")
     )
 
 
@@ -112,12 +158,15 @@ def publication_activity(frame: pd.DataFrame) -> pd.DataFrame:
     dates = utc_dates(frame)
     platform = (
         frame["source_platform"].map(readable).replace("", MISSING)
-        if "source_platform" in frame else pd.Series(MISSING, index=frame.index)
+        if "source_platform" in frame
+        else pd.Series(MISSING, index=frame.index)
     )
     activity = pd.DataFrame({"Day": dates.dt.floor("D"), "Source": platform})
     return (
-        activity.dropna(subset=["Day"]).groupby(["Day", "Source"], as_index=False)
-        .size().rename(columns={"size": "Records"})
+        activity.dropna(subset=["Day"])
+        .groupby(["Day", "Source"], as_index=False)
+        .size()
+        .rename(columns={"size": "Records"})
     )
 
 
@@ -134,7 +183,9 @@ def overlap_matrix(cross: pd.DataFrame, limit: int = 12) -> pd.DataFrame:
     visible = cross[cross["formation"].isin(formations) & cross["signifier"].isin(signifiers)]
     return (
         visible.pivot_table(index="formation", columns="signifier", values="count", aggfunc="sum")
-        .reindex(index=formations, columns=signifiers).fillna(0).astype(int)
+        .reindex(index=formations, columns=signifiers)
+        .fillna(0)
+        .astype(int)
     )
 
 
@@ -165,19 +216,66 @@ def release_revision() -> tuple[str, str]:
     declared = valid_revision(os.environ.get("LACLAUGPT_VIS_RELEASE_SHA", ""))
     if declared:
         return declared, "Deployment revision"
+    shipped = _shipped_revision()
+    if shipped:
+        return shipped, "Release revision"
     root = Path(__file__).resolve().parents[2]
     if (root / ".git").exists() and (root / "src" / __package__).is_dir():
         try:
             command = subprocess.run(
                 ["git", "-C", str(root), "rev-parse", "--verify", "HEAD"],
-                check=True, capture_output=True, text=True, timeout=1,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=1,
             )
             revision = valid_revision(command.stdout.strip())
             if revision:
                 return revision, "Checkout revision at first render"
         except (OSError, subprocess.SubprocessError):
             pass
+    bundle = _bundle_revision()
+    if bundle:
+        return bundle, "Bundle revision"
     return "", "Release revision unavailable"
+
+
+def _shipped_revision() -> str:
+    """The commit recorded inside an installed release archive (#342).
+
+    A copy has no `.git` and its operator should not have to set an environment variable for the dashboard to
+    say what it is running: the release builder writes ``RELEASE.json`` beside the package, and that file is the
+    artefact's own statement of which commit it was built from.
+    """
+    package_dir = Path(__file__).resolve().parent
+    root = package_dir.parents[1]
+    candidates = [
+        # Installed: the file travels inside the package, because a copy has no source tree.
+        package_dir / "RELEASE.json",
+        root / "RELEASE.json",
+        root.parent / "RELEASE.json",
+    ]
+    for candidate in candidates:
+        try:
+            payload = json.loads(candidate.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        revision = valid_revision(str(payload.get("source_commit") or ""))
+        if revision:
+            return revision
+    return ""
+
+
+def _bundle_revision() -> str:
+    """The revision the demo bundle itself records, when the copy has no release file."""
+    bundle = os.environ.get("LACLAUGPT_VIS_DEMO_BUNDLE", "").strip()
+    if not bundle:
+        return ""
+    try:
+        payload = json.loads(Path(bundle).with_name("manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    return valid_revision(str(payload.get("code_revision") or "")) or ""
 
 
 def source_link(source: str) -> str | None:
@@ -235,8 +333,11 @@ def render_corpus_charts(frame: pd.DataFrame):
         totals = activity.groupby("Source")["Records"].sum().nlargest(10)
         visible = activity[activity["Source"].isin(totals.index)]
         st.plotly_chart(
-            chart_style(px.bar(visible, x="Day", y="Records", color="Source",
-                               color_discrete_sequence=PALETTE)),
+            chart_style(
+                px.bar(
+                    visible, x="Day", y="Records", color="Source", color_discrete_sequence=PALETTE
+                )
+            ),
             width="stretch",
             key="ai26_publication_activity",
         )
@@ -246,8 +347,11 @@ def render_corpus_charts(frame: pd.DataFrame):
         )
     for column, (field, title) in zip(
         st.columns(3),
-        (("source_platform", "Source mix"), ("analysis_status", "Analysis availability"),
-         ("review_status", "Review state")),
+        (
+            ("source_platform", "Source mix"),
+            ("analysis_status", "Analysis availability"),
+            ("review_status", "Review state"),
+        ),
         strict=True,
     ):
         counts = category_counts(frame, field)
@@ -255,8 +359,9 @@ def render_corpus_charts(frame: pd.DataFrame):
             continue
         shown = counts.head(12).iloc[::-1]
         column.plotly_chart(
-            chart_style(px.bar(shown, x="Records", y="Label", orientation="h",
-                               title=title, text="Records")),
+            chart_style(
+                px.bar(shown, x="Records", y="Label", orientation="h", title=title, text="Records")
+            ),
             width="stretch",
             key=f"ai26_coverage_{field}",
         )
@@ -287,16 +392,22 @@ def render_overlap(frame: pd.DataFrame, cross: pd.DataFrame):
         st.info("No formation/signifier overlap is available in the current view.")
         return
     fig = px.imshow(
-        matrix, color_continuous_scale=["#17223e", "#5647a1", "#47d7e8"],
-        aspect="auto", labels={"color": "Co-occurrences", "x": "Signifier", "y": "Formation"},
+        matrix,
+        color_continuous_scale=["#17223e", "#5647a1", "#47d7e8"],
+        aspect="auto",
+        labels={"color": "Co-occurrences", "x": "Signifier", "y": "Formation"},
     )
     st.plotly_chart(chart_style(fig), width="stretch", key="ai26_overlap_heatmap")
     st.caption(
         "Up to 12 frequent formations and 12 frequent signifiers. The cells count observed "
         "co-occurrences, not ideological identity, equivalence or hegemony."
     )
-    formation = st.selectbox("Inspect formation", matrix.index.tolist(), key="ai26_overlap_formation")
-    signifier = st.selectbox("Inspect signifier", matrix.columns.tolist(), key="ai26_overlap_signifier")
+    formation = st.selectbox(
+        "Inspect formation", matrix.index.tolist(), key="ai26_overlap_formation"
+    )
+    signifier = st.selectbox(
+        "Inspect signifier", matrix.columns.tolist(), key="ai26_overlap_signifier"
+    )
     cells = cross[cross["formation"].eq(formation) & cross["signifier"].eq(signifier)]
     sources = list(dict.fromkeys(s for group in cells["source_urls"] for s in group))
     render_evidence(frame, sources, "ai26_overlap_record")
@@ -307,10 +418,7 @@ def render_record_picker(frame: pd.DataFrame, key: str):
 
     if "source_url" not in frame:
         return
-    options = [
-        url for url in frame["source_url"].unique()
-        if isinstance(url, str) and url.strip()
-    ]
+    options = [url for url in frame["source_url"].unique() if isinstance(url, str) and url.strip()]
     if not options:
         return
     labels = {}
@@ -339,9 +447,25 @@ def render_record_picker(frame: pd.DataFrame, key: str):
 def _public_detail(value):
     """Keep human-readable coding labels; omit technical identifiers and review fields."""
     if isinstance(value, Mapping):
-        return {key: _public_detail(item) for key, item in value.items()
-                if key in {"name", "label", "text", "description", "summary", "kind",
-                           "type", "stance", "polarity", "role", "value", "confidence"}}
+        return {
+            key: _public_detail(item)
+            for key, item in value.items()
+            if key
+            in {
+                "name",
+                "label",
+                "text",
+                "description",
+                "summary",
+                "kind",
+                "type",
+                "stance",
+                "polarity",
+                "role",
+                "value",
+                "confidence",
+            }
+        }
     if isinstance(value, (list, tuple)):
         return [_public_detail(item) for item in value]
     return value
@@ -377,7 +501,7 @@ def render_record_details(row: Mapping, *, public_demo: bool = False):
         "Analytical coding is provisional unless explicitly reviewed. "
         "Missing output is not evidence of absence."
     )
-    for key in (("analysis_status",) if public_demo else ("analysis_status", "review_status")):
+    for key in ("analysis_status",) if public_demo else ("analysis_status", "review_status"):
         status = readable(row.get(key)) or "Unavailable"
         st.text(f"{key.replace('_', ' ').capitalize()}: {status}")
     for field, label in DETAIL_FIELDS.items():
@@ -390,6 +514,7 @@ def render_record_details(row: Mapping, *, public_demo: bool = False):
             with st.expander(label):
                 st.text(content)
 
+
 def render_distribution(frame: pd.DataFrame, table: pd.DataFrame, field: str, title: str):
     """Selectable chart plus an accessible text control and evidence drill-down."""
     import plotly.express as px
@@ -400,13 +525,20 @@ def render_distribution(frame: pd.DataFrame, table: pd.DataFrame, field: str, ti
         return
     shown = table.head(15).iloc[::-1]
     fig = px.bar(
-        shown, x="count", y=field, orientation="h", text="count",
+        shown,
+        x="count",
+        y=field,
+        orientation="h",
+        text="count",
         labels={"count": "Label occurrences", field: title},
     )
     chart_style(fig).update_layout(height=max(300, 130 + 30 * len(shown)))
     fig.update_traces(textposition="outside", cliponaxis=False)
     event = st.plotly_chart(
-        fig, width="stretch", on_select="rerun", selection_mode="points",
+        fig,
+        width="stretch",
+        on_select="rerun",
+        selection_mode="points",
         key=f"ai26_distribution_{field}",
     )
     st.caption(
@@ -417,7 +549,9 @@ def render_distribution(frame: pd.DataFrame, table: pd.DataFrame, field: str, ti
     selected_points = event.selection.points
     picked = selected_points[0].get("y") if selected_points else None
     manual = st.selectbox(
-        f"Inspect {title.lower()} label", options, index=None,
+        f"Inspect {title.lower()} label",
+        options,
+        index=None,
         key=f"ai26_distribution_label_{field}",
         help="Select a label here or click its chart bar; clear this control to follow the chart.",
     )

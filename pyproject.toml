@@ -64,4 +64,9 @@ line-length = 100
 "dashboards/pledge/pledge_dashboard.py" = ["C408", "BLE001"]
 
 [tool.setuptools.package-data]
-laclaugpt_visualization = ["ai26_graph_assets/*.html", "ai26_graph_assets/*.js", "ai26_graph_assets/*.md"]
+laclaugpt_visualization = [
+    "ai26_graph_assets/*.html",
+    "ai26_graph_assets/*.js",
+    "ai26_graph_assets/*.md",
+    "RELEASE.json",
+]

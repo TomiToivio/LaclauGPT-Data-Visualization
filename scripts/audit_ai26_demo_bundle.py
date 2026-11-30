@@ -42,6 +42,7 @@ def main() -> int:
         print("no Mongo target configured", file=sys.stderr)
         return 2
     uri, database = target
+    exporter.validate_export_scope(database)
     # This audit reads the AI26 collections only; a database that is not the configured AI26 store
     # has no corpus to audit here, and guessing at one would defeat the point of the check.
     print(f"auditing database {database!r}", file=sys.stderr)
@@ -49,7 +50,7 @@ def main() -> int:
     from pymongo import MongoClient
 
     client = MongoClient(uri)
-    cursor = client[database]["ai26__analysis_results"].find({}, {"_id": 0})
+    cursor = client[database]["ai26__analysis_results"].find({"project_id": "ai26"}, {"_id": 0})
     if args.limit:
         cursor = cursor.limit(args.limit)
 
@@ -67,7 +68,13 @@ def main() -> int:
 
     for index, document in enumerate(cursor):
         scanned += 1
-        row = exporter.public_record(document)
+        try:
+            row = exporter.public_record(document)
+            if row is not None:
+                exporter.audit_public_record(row)
+        except (ValueError, TypeError) as exc:
+            violations.append(f"results[{index}]: {exc}")
+            continue
         if row is None:
             continue
         built += 1

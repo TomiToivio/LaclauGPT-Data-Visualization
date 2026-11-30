@@ -71,187 +71,38 @@ therefore:
 - never falls back: a live copy with no connection shows the error, and a bundle copy with no
   bundle shows the error, instead of quietly reaching somewhere else.
 
-## 4. Two data sources (snapshot-first public deployment)
+## 4. Deployment hold (#366)
 
-`LACLAUGPT_VIS_DEMO_SOURCE` picks one, explicitly:
+This section supersedes the earlier public live-feed instructions. **Do not deploy,
+transfer real data or promote a public release until the #366 acceptance gates
+are satisfied and Tomi explicitly approves public disclosure.** The development
+service is not part of this rollout; do not update or restart it as part of #366.
+Its historical private live profile needs separate compatibility verification before
+the new public snapshot-only runtime is installed there.
 
-| source | what it reads | when to use |
-| --- | --- | --- |
-| `live` (separately approved later) | an isolated AI26-only read-only feed, subject to security review and a separate owner decision | not approved for first public deployment |
-| `bundle` (**first-release default**) | a versioned, checksummed, AI26-only export written by `scripts/export_ai26_demo_bundle.py` | public first release after independent scope, privacy, legal and integrity gates |
+The first public copy must use `LACLAUGPT_VIS_DEMO_SOURCE=bundle`, without
+MongoDB, Redis or research network access. The full private AI26 dataset and public
+display scope are distinct. Shared graph collection provenance has not been proved;
+real graph exports and public live mode are disabled. An eventual live feed requires
+a physically isolated AI26-only replica or one-way fan-out, reviewed collection-level
+find grants, synthetic positive/negative permission checks, credential rotation and
+explicit owner approval. Never inspect EP24 to prove isolation.
 
-Producing the bundle, when it is used:
+Use [the snapshot handover runbook](ai26-demo-handover.md) for synthetic packaging,
+hash-locked installation, independently authenticated manifest digest, received
+artifact verification, staged updates and rollback. Do not use a source checkout
+or an editable install on a public host.
 
-```bash
-# 1. Synthetic: proves the packaging with no real data at all.
-python scripts/export_ai26_demo_bundle.py --output /srv/ai26-demo/releases/<stamp>
+## 5. Outstanding acceptance evidence
 
-# 2. Real data: the scope decision is recorded in issue #342, so the flag documents the approval.
-LACLAUGPT_MONGODB_URI=… LACLAUGPT_MONGODB_DATABASE=… \
-python scripts/export_ai26_demo_bundle.py --from-mongo --approve-scope \
-  --output /srv/ai26-demo/releases/<stamp> --graph /path/to/kg-export.json --as-of <ISO timestamp>
-```
+- Laskin admin: prove exporter collection isolation and the exact approved database;
+  document effective permissions without private data or credentials.
+- Jeeves: authenticated transfer, audit every received row, verify counts and digest,
+  test staging/rollback, reverse proxy rate/connection limits and concurrent sessions.
+- Release agents: independently authenticate the application artifact and exact source
+  commit; complete reproducible release and promotion acceptance.
+- Tomi: explicitly decide lawful basis, source terms, personal data minimization,
+  retention, rights, source text redistribution and public-display field scope.
+  A separate decision is needed for any standing public-host credential.
 
-Never use mismatched MongoDB configuration families: exporter and dashboard URI/database variables may be supplied independently, but if both families are present they **must match exactly** or export fails before connecting. An incomplete pair is also rejected. Do not copy production credentials onto the public machine.
-
-The bundle is `records.jsonl` + optional `graph.json` + `manifest.json` + `README.md`.
-`manifest.json` carries the record count, the data-as-of stamp, the code revision and a sha256 per
-file, so a copy can be verified rather than trusted.
-
-The allowlist is the privacy boundary, enforced in code and covered by tests: a bundle never
-contains raw capture payloads, provenance internals, review state, native ids, database ids,
-media references, endpoints or credentials. `source_url` and the timestamps are kept, because
-without them nothing on the dashboard can be dated or traced.
-
-## 5. The read-only account (provisioning is not self-service)
-
-The account must be created on the database server by whoever administers it. The application
-user the research dashboard uses **cannot** create users (`usersInfo` is refused), so this is not
-something a copy can do for itself, and it must not be worked around by handing the demo the
-research credentials.
-
-Requirements for the account:
-
-- one database, the AI26 database; no cluster-wide role;
-- read-only: grant only `find` on the five verified AI26-only collections (a database-wide `read` role is acceptable only if the entire database is physically AI26-only); no `readWrite`, `dbAdmin` or `userAdmin`;
-- no access to any other database in the instance, in particular nothing EP24-related;
-- password rotated independently of the research credentials, and never committed.
-
-Before serving traffic, the administrator inspects effective privileges and confirms the identity can only read the approved collections. Verify positive reads on AI26 and negative permissions using synthetic isolation tests; do not attempt production writes or read EP24.
-
-## 6. Running a copy (Jeeves)
-
-```bash
-git clone https://github.com/TomiToivio/LaclauGPT-Data-Visualization.git
-cd LaclauGPT-Data-Visualization
-git checkout <release commit>            # pin the revision you deploy
-python3.11 -m venv .venv && .venv/bin/python -m pip install -e .
-```
-
-Systemd unit shape for the **live** demo (public host, bound to loopback behind a TLS reverse
-proxy). The account is the read-only one from §5; nothing else in the environment:
-
-```ini
-[Service]
-WorkingDirectory=/srv/ai26-demo/app
-Environment=LACLAUGPT_VIS_DEMO_MODE=1
-Environment=LACLAUGPT_VIS_DEMO_SOURCE=live
-Environment=LACLAUGPT_VIS_PROJECT_ID=ai26
-Environment=LACLAUGPT_VIS_MONGODB_URI=<read-only account connection string, from the 0600 env file>
-Environment=LACLAUGPT_VIS_MONGODB_DATABASE=<ai26-db>
-ExecStart=/srv/ai26-demo/app/.venv/bin/python -m streamlit run \
-  src/laclaugpt_visualization/ai26_dashboard.py \
-  --server.address 127.0.0.1 --server.port 8504 --server.headless true
-Restart=on-failure
-```
-
-Keep the URI in a mode-0600 environment file rather than inline in the unit, as the Laskin service
-does. No Redis, S3 or EP24 variable belongs in a demo environment.
-
-`LACLAUGPT_VIS_DEMO_MODE` defaults to off, so the same code runs unchanged on Laskin.
-
-## 7. Daily operation, verification and rollback
-
-Live mode needs no data transfer: the copy reads the store on every rerun, so "synchronization" is
-the repository release plus a restart.
-
-1. Deploy a tested commit (see the release procedure in this repository's README).
-2. Restart the unit, then `curl -fsS localhost:8504/_stcore/health`.
-3. Load the page and read the banner: record count and newest-analysis timestamp must be current.
-   A stale stamp with a healthy service means the read is failing quietly — investigate, do not
-   assume the store is empty.
-4. Keep the previous release directory; rollback is checking out the previous commit, reinstalling
-   if the dependency set changed, and restarting.
-5. Read-only proof, once per deployment and after any credential rotation: inspect effective privileges and confirm `find` succeeds on `ai26__records`; use synthetic isolation tests for negative permissions.
-6. Never pull private directories, databases or unreviewed records; never write back
-   to Laskin.
-
-## 7b. The operational pieces a demo host installs (snapshot/bundle path)
-
-For the bundle source (`LACLAUGPT_VIS_DEMO_SOURCE=bundle`), two files turn the runbook into
-something a host can own rather than retype:
-
-* `deploy/laclaugpt-visualization-public-demo.service.example` — the demo unit. It pins
-  `LACLAUGPT_VIS_DEMO_MODE=true`, reads `<demo-root>/current/records.jsonl`, binds `127.0.0.1:8600`
-  and carries no database, cache or object-store variables at all, so the copy cannot reach a
-  private endpoint even by mistake.
-* `scripts/update_ai26_demo_release.sh` — the daily switch. It verifies every checksum in
-  `manifest.json` **before** writing, stages `releases/<stamp>/`, moves the `current` symlink
-  atomically, restarts the unit, waits for `/_stcore/health`, and rolls the symlink back to the
-  previous release when health does not come up. `--dry-run` verifies and prints the plan without
-  touching the filesystem or the service.
-
-```bash
-# stage and switch, rollback automatic on failure
-scripts/update_ai26_demo_release.sh \
-  --bundle /srv/ai26-demo/incoming --root /srv/ai26-demo \
-  --service ai26-demo.service --health-url http://127.0.0.1:8600/_stcore/health
-
-# verify-only, safe to run in a monitoring job
-scripts/update_ai26_demo_release.sh --bundle /srv/ai26-demo/incoming --root /srv/ai26-demo --dry-run
-```
-
-A tampered bundle never reaches `current`: the checksum check runs first and exits non-zero with
-the offending file named. The record count and the data-as-of stamp in the banner come from the
-same manifest, so a visitor always sees which snapshot is live.
-
-## 8. What is still open
-
-- **The read-only account must be provisioned on the database server** by its administrator (see
-  §5). The research credentials cannot create it and must not be shipped to the public host.
-- Jeeves owns the public host, TLS, hardening and the restart procedure; this document describes
-  the copy, not that deployment.
-- In live mode the DNA/SNA layers come from the published `kg_*` graph, so they track whatever Data
-  Analysis has projected; when no graph is published the copy reports zero rather than inferring.
-- The demo unit and release switch in §5b assume the bundle source. A live demo needs neither the
-  bundle nor the switch: it reads the store on each rerun, so a release is a code deploy plus a
-  restart, and freshness is read from the banner rather than from a manifest.
-
-## 9. Repeatable independent copies and the owner decision
-
-The 2026-11-27 owner decision supersedes the private nine-tab UI on port 8504.
-The existing service must explicitly use `LACLAUGPT_VIS_DEMO_MODE=1`,
-`LACLAUGPT_VIS_DEMO_SOURCE=live` and `LACLAUGPT_VIS_PROJECT_ID=ai26`.
-Do not change its private network binding or start another Laskin service.
-The same profile is used for Jeeves. The live public path reads all matching
-records and analyses, not the research dashboard's bounded operational window;
-graph previews remain bounded and report truncation. Do not grant it access to
-processing or review collections. An administrator must confirm dedicated
-AI26-only database/collection permissions (including physically separated
-graph collections if shared); inspect privileges rather than attempt writes
-against production data.
-
-### Application archive (separate from data)
-
-On a trusted build checkout, choose the tested source commit, then run:
-
-```bash
-revision=$(git rev-parse HEAD)
-git archive --format=tar.gz --prefix=ai26-app/ -o "ai26-app-$revision.tar.gz" "$revision"
-sha256sum "ai26-app-$revision.tar.gz" > "ai26-app-$revision.tar.gz.sha256"
-```
-
-The archive contains tracked application source, bundled offline graph assets,
-installation metadata and license. Transfer archive and checksum over the
-approved channel. Never include local runtime directories, environment files,
-or research exports. On each copy host, verify the checksum and extract into
-a separate release directory; install Python 3.11+ and run
-`python -m venv .venv && .venv/bin/pip install '.[remote]'` inside the
-extracted application. Use a separate service identity, port, working
-directory, and data directory per copy. Use the previous release directory
-for code rollback; the existing bundle switch handles data rollback.
-Dependency ranges in pyproject are not an exact lock: record installed
-versions for a tested release before promotion.
-
-For a live copy, configure ONLY the approved AI26 read-only feed in a private
-environment file. For a disconnected copy configure bundle mode explicitly
-and point it at a verified AI26-only snapshot. Never transfer production
-data through Git. Run the synthetic exporter in an isolated test directory
-and exercise both installations before configuring the approved feed.
-A healthy Streamlit endpoint alone is not proof of a correct or safe data
-feed. Verify the three tabs, filters, graph payload, record details, data
-freshness, full source counts, and separate credentials before promotion.
-
-### Immutable snapshot updates
-
-The bundle updater requires Linux `flock` and `realpath`. It serializes updates per copy root, stages and rechecks the allowlisted data files, and refuses to replace an existing release stamp. A repeat installation should use a separate root; a new refresh uses a new generation timestamp (or explicit unique `--stamp`). If restart or health checking fails, the previous link is restored; a failed first installation removes the current link. Check the service status after rollback. This is an application readiness check only, not proof of corpus completeness.
+Keep #342 and #366 open until the actual acceptance evidence is recorded.

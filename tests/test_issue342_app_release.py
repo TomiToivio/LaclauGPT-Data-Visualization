@@ -194,6 +194,7 @@ def _health_server():
 
 
 def _install(bundle: Path, root: Path, health_url: str, bindir: Path):
+    import hashlib
     import os
 
     env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}"}
@@ -205,6 +206,8 @@ def _install(bundle: Path, root: Path, health_url: str, bindir: Path):
             str(bundle),
             "--root",
             str(root),
+            "--manifest-sha256",
+            hashlib.sha256((bundle / "manifest.json").read_bytes()).hexdigest(),
             "--service",
             "ai26-demo-test.service",
             "--health-url",

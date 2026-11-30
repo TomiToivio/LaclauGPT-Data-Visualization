@@ -53,6 +53,10 @@ INCLUDE = (
     "deploy/ai26-demo.env.example",
     "scripts/update_ai26_demo_release.sh",
     "scripts/export_ai26_demo_bundle.py",
+    "scripts/verify_ai26_demo_snapshot.py",
+    "scripts/install_ai26_demo_runtime.sh",
+    "deploy/ai26-demo-linux-py312.lock",
+    "deploy/ai26-demo-pyproject.sha256",
     "scripts/audit_ai26_demo_snapshot.py",
     "scripts/run_ai26_dashboard.sh",
 )
@@ -98,7 +102,9 @@ def _excluded(relative: Path) -> bool:
     if any(part in EXCLUDE_PARTS for part in relative.parts):
         return True
     normalized = relative.as_posix()
-    if any(normalized == prefix or normalized.startswith(f"{prefix}/") for prefix in EXCLUDE_PREFIXES):
+    if any(
+        normalized == prefix or normalized.startswith(f"{prefix}/") for prefix in EXCLUDE_PREFIXES
+    ):
         return True
     if relative.name in EXCLUDE_NAMES or relative.name.startswith(".env."):
         return True
@@ -140,6 +146,19 @@ def build(out_dir: Path, *, version: str | None = None, reproducible: bool = Tru
     files: list[dict[str, object]] = []
     epoch = 0 if reproducible else int(time.time())
 
+    # The artefact states its own provenance: a copy has no .git, and its operator should not have to set an
+    # environment variable for the dashboard to say which build it is running.
+    release_note = json.dumps(
+        {"release_version": version, "source_commit": commit, "build_date_utc": stamp},
+        indent=2,
+        sort_keys=True,
+    ).encode("utf-8")
+    release_note_members = (
+        "ai26-demo-app/RELEASE.json",
+        # Also inside the package, so it survives `pip install` into a copy's virtualenv.
+        "ai26-demo-app/src/laclaugpt_visualization/RELEASE.json",
+    )
+
     with tarfile.open(archive_path, "w:gz") as archive:
         for relative in members:
             payload = (REPO / relative).read_bytes()
@@ -152,6 +171,17 @@ def build(out_dir: Path, *, version: str | None = None, reproducible: bool = Tru
             info.mtime = epoch
             info.mode = 0o644
             archive.addfile(info, io.BytesIO(payload))
+
+        for member_name in release_note_members:
+            note = tarfile.TarInfo(member_name)
+            note.size = len(release_note)
+            note.mtime = epoch
+            note.mode = 0o644
+            archive.addfile(note, io.BytesIO(release_note))
+            files.append(
+                {"path": member_name.removeprefix("ai26-demo-app/"),
+                 "bytes": len(release_note), "sha256": _sha256(release_note)}
+            )
 
     archive_bytes = archive_path.read_bytes()
     archive_sha = _sha256(archive_bytes)
@@ -180,11 +210,10 @@ def build(out_dir: Path, *, version: str | None = None, reproducible: bool = Tru
         "install": [
             "sha256sum -c ai26-demo-app-<version>.tar.gz.sha256",
             "tar -xzf ai26-demo-app-<version>.tar.gz",
-            "python -m venv .venv",
-            ".venv/bin/python -m pip install --require-hashes -r requirements-lock.txt",
-            ".venv/bin/python -m pip install --no-deps -e .",
+            "cd ai26-demo-app && bash scripts/install_ai26_demo_runtime.sh",
+            "# installer enforces --require-hashes against deploy/ai26-demo-linux-py312.lock",
             "cp deploy/ai26-demo.env.example deploy/ai26-demo.env   # fill in, never commit",
-            "scripts/update_ai26_demo_release.sh --bundle <data bundle> --root <demo root>",
+            "scripts/update_ai26_demo_release.sh --bundle <data bundle> --manifest-sha256 <authenticated digest> --root <demo root>",
         ],
         "contains_no": ["credentials", "private data", ".env files", "tests", "virtualenvs"],
     }
