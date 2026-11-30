@@ -1,0 +1,46 @@
+# Private AI26 Research Assistant client (#384)
+
+This optional thin UI is disabled by default. It must never be enabled on the
+public demo. It uses the existing private AI26 dashboard, and is intended for
+the authenticated localhost Admin deployment (#385). Configure Streamlit OIDC
+privately and configure an authenticated Analysis-owned HTTPS service.
+
+Private runtime variables (names only):
+
+- LACLAUGPT_VIS_RESEARCH_ASSISTANT_ENABLED=1
+- LACLAUGPT_VIS_RESEARCH_SERVICE_URL
+- LACLAUGPT_VIS_RESEARCH_SERVICE_TOKEN
+
+Keep identity provider settings, real endpoint and credentials outside Git;
+no browser token, Mongo/Redis access, or model inference in Visualization.
+The service token is a narrowly scoped delegation credential; upstream must
+authorize the authenticated UI principal against its own ACL. Do not accept
+the principal header from untrusted callers. Require TLS, bounded request
+deadlines and explicit AI26-only authorization.
+
+## Proposed service contract for Analysis #602
+
+POST /v1/research/query accepts the Query model in research_assistant.py.
+POST /v1/research/status accepts only project_id, contract_version,
+conversation_id and request_id. Both return Result. See the typed models for
+fields/enums. The server owns durable chat history, task/result persistence,
+authorization, shared 24-hour cache and cache invalidation, single-flight
+deduplication, existing RetrievalBackend, canonical references, and dispatch.
+A retry with the same request ID must not create a duplicate task. Status
+lookups must check ownership and not launch new work. No raw queries/prompts
+on Redis streams. Context includes the server-owned conversation and filters;
+a reset is a new conversation, not a deletion of durable history.
+
+A gap must be queued asynchronously through Collection #519, with a durable
+task ID/status, without waiting for the result. Deferred status must reflect
+the one-hour retry policy. Cached results include original timestamp and
+provenance; direct retrieval must be explicitly labeled. Collection-ready
+events invalidate affected negative and positive caches after indexing.
+
+This is a proposed boundary, not a claim that Analysis already serves these
+routes. The shared transport in Analysis #602/PR #604 is incomplete. Do not
+enable the client until the upstream service is implemented and verified.
+Required remaining integration: service adapters, persistent conversation
+reconnect, report/trend page integration and cross-repository deployment
+tests, scientific evaluation and cache/concurrency tests. Existing local
+report pages are unchanged.

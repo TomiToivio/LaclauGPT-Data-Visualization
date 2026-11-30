@@ -1083,19 +1083,17 @@ def run() -> None:
         return
     filtered, filters = _sidebar(snapshot.frame)
     st.sidebar.caption(f"Last loaded: {snapshot.loaded_at} · manual refresh")
-    tabs = st.tabs(
-        [
-            "Monitor",
-            "Explore",
-            "Networks",
-            "Records",
-            "Reports",
-            "RAG Chat",
-            "Configuration",
-            "Hermes",
-            "Diagnostics",
-        ]
-    )
+    tab_names = [
+        "Monitor",
+        "Explore",
+        "Networks",
+        "Records",
+        "Reports",
+        "RAG Chat",
+        "Configuration",
+        "Hermes",
+        "Diagnostics",
+    ]
     renderers = (
         lambda: _monitor(snapshot, filtered),
         lambda: _explore(filtered),
@@ -1107,6 +1105,16 @@ def run() -> None:
         lambda: _hermes(settings, filtered),
         lambda: _diagnostics(settings, snapshot, filtered),
     )
+    # Issue #384: only the private path can opt in; the view independently
+    # requires an authenticated OIDC researcher before contacting the service.
+    import os
+
+    if os.environ.get("LACLAUGPT_VIS_RESEARCH_ASSISTANT_ENABLED") == "1":
+        from laclaugpt_visualization.research_assistant_ui import render_research_assistant
+
+        tab_names.append("Research Assistant")
+        renderers += (lambda: render_research_assistant(st, settings, filters),)
+    tabs = st.tabs(tab_names)
     for tab, renderer in zip(tabs, renderers, strict=True):
         with tab:
             renderer()
