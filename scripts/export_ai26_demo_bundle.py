@@ -140,8 +140,10 @@ PUBLIC_PRIVATE_RECORD_KEYS = PRIVATE_KEYS | frozenset({
     "cookie", "endpoint",
 })
 PUBLIC_PRIVATE_GRAPH_KEYS = frozenset({
-    "review_status", "review_state", "provenance_id", "evidence_ids", "evidence_id",
-    "raw_capture", "source_native_ids", "credentials", "password", "token",
+    "review_status", "review_state", "review", "provenance", "provenance_id",
+    "evidence_ids", "evidence_id", "evidence", "object_id", "relation_id",
+    "codebook_refs", "metadata", "raw_capture", "raw_metadata", "source_native_ids",
+    "model_runs", "plugin_results", "credentials", "password", "token",
     "authorization", "cookie", "endpoint",
 })
 
