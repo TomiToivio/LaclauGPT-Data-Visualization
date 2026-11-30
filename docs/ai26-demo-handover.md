@@ -33,12 +33,12 @@ Streamlit cannot advertise or reach a page that is not in the archive.
 
 ```bash
 # A small invented dataset: proves the packaging and lets a copy be smoke-tested before any approval.
-python scripts/export_ai26_demo_bundle.py --synthetic --out dist/bundle-synthetic
+python scripts/export_ai26_demo_bundle.py --synthetic --output dist/bundle-synthetic
 
 # The approved scope. The second flag is the operator recording that this exact scope is approved for
 # public release, not ceremony.
 python scripts/export_ai26_demo_bundle.py --from-mongo --approve-scope \
-    --out dist/bundle-<date>
+    --output dist/bundle-<date>
 ```
 
 The bundle is AI26 only: EP24 and every other project are refused rather than filtered. It keeps an explicit
@@ -46,9 +46,10 @@ allowlist of fields and the canonical source URL and timestamps; raw payloads, p
 state, native ids and media references stay private.
 
 The exporter reads the same store the dashboard reads: `LACLAUGPT_MONGODB_URI` / `_DATABASE` and the
-dashboard's `LACLAUGPT_VIS_MONGODB_URI` / `_DATABASE` are both accepted, and the exporter's own names win if
-both are set. A copy therefore configures one environment and both the dashboard and the export agree on it —
-there is no hand translation step and no way to export from a different store by forgetting one.
+dashboard's `LACLAUGPT_VIS_MONGODB_URI` / `_DATABASE` are both accepted, but **a partial family is refused
+and conflicting values fail closed**. If both families are set they must name the same database; the
+exporter does not silently prefer one. This matches `_mongo_target_from_env()`; configure one complete
+family and verify the resolved target before exporting.
 
 **Platform scope is part of the approved corpus.** The default covers all currently identified AI26
 platforms: arXiv, Bluesky, Mastodon, OpenAlex, podcast, Reddit, RSS, web, X and YouTube.
