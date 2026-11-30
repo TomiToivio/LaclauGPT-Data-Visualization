@@ -26,12 +26,17 @@ class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class Query(Contract):
+class RequestReference(Contract):
+    conversation_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    request_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+
     project_id: Literal["ai26"] = "ai26"
     contract_version: Literal["ai26-research-v1"] = VERSION
+
+
+class Query(RequestReference):
     operation: Literal["research.answer", "rag.retrieve"] = "research.answer"
     query: str = Field(min_length=1, max_length=4000)
-    conversation_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     request_id: str = Field(default_factory=lambda: uuid4().hex, pattern=r"^[a-f0-9]{32}$")
     filters: dict[str, list[str] | str | None] = Field(default_factory=dict)
     language: Literal["fi", "en", "auto"] = "auto"
@@ -136,16 +141,13 @@ class ResearchClient:
             raise ServiceUnavailable("Research service unavailable or rejected the request") from exc
 
     def submit(self, query: Query) -> Result:
-        return self._result("/v1/research/query", query)
+        return self._result("/v1/research/query", query, query.model_dump(mode="json"))
 
-    def status(self, query: Query) -> Result:
-        return self._result("/v1/research/status", query, status_only=True)
+    def status(self, query: RequestReference) -> Result:
+        payload = query.model_dump(mode="json", include=set(RequestReference.model_fields))
+        return self._result("/v1/research/status", query, payload)
 
-    def _result(self, path: str, query: Query, status_only: bool = False) -> Result:
-        payload = query.model_dump(mode="json")
-        if status_only:
-            payload = {k: payload[k] for k in ("project_id", "contract_version",
-                                               "conversation_id", "request_id")}
+    def _result(self, path: str, query: RequestReference, payload: dict) -> Result:
         try:
             result = Result.model_validate(self._call(path, payload))
         except ValueError as exc:
