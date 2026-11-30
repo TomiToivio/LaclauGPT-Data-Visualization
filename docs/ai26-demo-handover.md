@@ -80,6 +80,15 @@ exits non-zero, so a failed update never leaves a half-switched copy.
 
 ## 4. Verify
 
+Open the copy in a browser, not only the health endpoint. A healthy public demo shows the banner
+**"Public demonstration of non-official AI26 research · read-only"**, the deployed revision, the
+data-as-of line, and exactly three tabs — **Explore**, **Networks**, **Records**. A rendered page
+that still shows a research sidebar (*DNA*, *SNA*, *Control Plane*, *Graph Context Explorer*,
+*Deploy*) is not a broken guard — it is a copy started from a **source checkout**, whose `pages/`
+directory Streamlit advertises automatically. Run the copy from the release archive: the archive
+omits `pages/` entirely, so a navigation entry cannot exist. The pages themselves refuse to open in
+demo mode either way, but a public demo should not advertise them.
+
 ```bash
 curl -fsS http://127.0.0.1:8600/_stcore/health
 python scripts/build_ai26_demo_app_release.py --check dist/ai26-demo-app-<version>.tar.gz
