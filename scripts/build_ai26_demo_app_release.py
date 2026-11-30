@@ -70,6 +70,10 @@ EXCLUDE_PARTS = frozenset(
 )
 EXCLUDE_SUFFIXES = (".pyc", ".pyo")
 EXCLUDE_NAMES = (".env", ".envrc")
+#: Research workbench pages are not part of the public copy's surface. They are refused at runtime
+#: in demo mode (#351), but omitting them from the public archive means a copy cannot expose them
+#: through Streamlit's automatic multipage navigation at all.
+EXCLUDE_PREFIXES = ("src/laclaugpt_visualization/pages",)
 
 SCHEMA_VERSION = "ai26-dashboard-v1"
 
@@ -89,6 +93,9 @@ def _git_commit() -> str:
 
 def _excluded(relative: Path) -> bool:
     if any(part in EXCLUDE_PARTS for part in relative.parts):
+        return True
+    normalized = relative.as_posix()
+    if any(normalized == prefix or normalized.startswith(f"{prefix}/") for prefix in EXCLUDE_PREFIXES):
         return True
     if relative.name in EXCLUDE_NAMES or relative.name.startswith(".env."):
         return True
