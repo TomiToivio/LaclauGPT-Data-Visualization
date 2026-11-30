@@ -95,6 +95,18 @@ def test_a_clean_payload_passes() -> None:
     assert exporter.collect_public_violations(payload) == []
 
 
+def test_prose_containing_ev_is_not_a_private_identifier() -> None:
+    row = {
+        "schema_version": "1.0.0",
+        "source_url": "https://example.invalid/a",
+        "project_id": "ai26",
+        "source": {},
+        "content": {"text": "However: the evidence is clear; approve: yes; EV:n.gm.Event."},
+        "analysis": {},
+    }
+    exporter.audit_public_record(row)
+
+
 def test_the_audit_covers_graph_payloads_too() -> None:
     graph = {
         "schema_version": "1.0.0",

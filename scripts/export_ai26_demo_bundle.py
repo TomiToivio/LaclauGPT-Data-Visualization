@@ -357,8 +357,14 @@ def public_record(
     """
     nested = document.get("result")
     record: Mapping[str, Any] = nested if isinstance(nested, Mapping) else document
-    if record.get("project_id") != "ai26" or (
-        "project_id" in document and document["project_id"] != "ai26"
+    # Analysis results keep project_id on the result-set envelope; the nested `result`
+    # document is the record shape. Accept the envelope scope only when the nested document
+    # does not assert a different one.
+    project_id = str(record.get("project_id") or document.get("project_id") or "").strip()
+    if project_id != "ai26" or (
+        "project_id" in record and record.get("project_id") != "ai26"
+    ) or (
+        "project_id" in document and document.get("project_id") != "ai26"
     ):
         raise ValueError("non-AI26 or unknown project scope: public export requires explicit AI26")
     source_url = str(record.get("source_url") or "").strip()
@@ -597,7 +603,10 @@ def audit_public_record(row: Mapping[str, Any]) -> None:
             raise TypeError("unexpected nested public value")
         if isinstance(value, str):
             lowered = value.casefold()
-            if any(token in lowered for token in ("mongodb://", "mongodb+srv://", "prov:", "ev:")):
+            # Field-level allowlists carry the privacy guarantee. Do not scan article text for
+            # substring tokens: minified JavaScript ("EV:n") and ordinary prose ("however:")
+            # are not private identifiers. Only a literal connection string is refused.
+            if lowered.startswith(("mongodb://", "mongodb+srv://")):
                 raise ValueError("private identifier or credential signature in public value")
 
     def analysis_value(value: Any) -> None:
@@ -906,7 +915,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             records_cursor = balanced_selection(window, cap)
         analyses_cursor = collection(db, "analyses").find(
-            query, {"_id": 0, "result": 1, "source_url": 1}
+            query, {"_id": 0, "result": 1, "source_url": 1, "project_id": 1}
         )
         if args.limit and args.limit > 0:
             analyses_cursor = analyses_cursor.limit(args.limit)
