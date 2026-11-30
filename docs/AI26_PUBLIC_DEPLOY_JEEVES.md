@@ -50,9 +50,8 @@ sha256 7c4eca3a5060333db0d8da4c27b58aa8d450fcf2425add703577ef398fc6fcb6
 **What changed between the two builds.** Only one functional change touched the deployable surface: the
 installer gained `--python` / `PYTHON_BIN`, because on a host whose `python3` is older than the release
 runtime the verification step died on an import before it could say anything about the bundle (§3). The other
-ten commits on `main` are documentation and the retirement of the numbered publication phases, which change
-file contents inside the archive but not its behaviour. Nothing in the dashboard, the export path or the
-promotion logic changed.
+commits after `f400eb1a` are documentation only (`8d8898d` refreshes this dossier and the phase-retirement
+text); they do not change the deployable surface. Re-pin if a later commit changes code.
 
 **The digest above is not an authenticated channel.** Jeeves must receive the release digest through a
 channel independent of the artefact (a signed message, a call, a commit — anything that does not travel
@@ -86,10 +85,11 @@ bash scripts/update_ai26_demo_release.sh --bundle bundle/ --root /srv/ai26-demo 
      --manifest-sha256 "$TRUSTED_DIGEST" --python /opt/ai26-demo/venv/bin/python --dry-run
 ```
 
-Expected shape (from a synthetic bundle, so the numbers are small on purpose):
+Expected shape (from a synthetic bundle, so the numbers are small on purpose; the revision is whatever
+commit produced the bundle):
 
 ```
-verified 1 file(s), 3 record(s), data_as_of=synthetic, code_revision=1b23c6e9…
+verified 1 file(s), 3 record(s), data_as_of=synthetic, code_revision=<pinned-commit>…
 received snapshot audit passed: 3 AI26-only records
 dry run: would write /srv/ai26-demo/releases/…, point current at it, restart ai26-demo.service, check http://127.0.0.1:8600/_stcore/health
 ```
