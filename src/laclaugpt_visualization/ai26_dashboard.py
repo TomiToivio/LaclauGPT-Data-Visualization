@@ -972,8 +972,7 @@ def run_demo(settings: Settings) -> None:
 
     Two approved sources, chosen explicitly by the operator:
 
-    - ``demo_source=live``: the real-time AI26 dataset, read through a dedicated read-only
-      database account. Same three read-only views, no private tabs.
+    - ``demo_source=live``: held pending separate security approval (#366).
     - ``demo_source=bundle`` (default): a versioned export written by
       ``scripts/export_ai26_demo_bundle.py``, for an offline or scheduled snapshot.
 
