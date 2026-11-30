@@ -400,6 +400,10 @@ def _readme(manifest: Mapping[str, Any]) -> str:
         f"- data as of: {manifest['data_as_of'] or 'not recorded'}\n"
         f"- generated: {manifest['generated_at']} from code revision {manifest['code_revision']}\n"
         f"- platforms: {', '.join(manifest['platforms'])}\n"
+        "- platform scope: every AI26 platform in the approved corpus - including X, Bluesky,\n"
+        "  Mastodon, arXiv, OpenAlex, podcast, RSS and web - with no platform filter. A copy with\n"
+        "  no X/Bluesky rows is reading a bundle made from a store that had none, not a platform\n"
+        "  policy; the manifest's platform list is the observed truth.\n"
         f"- arenas: {', '.join(manifest['arenas'])}\n\n"
         "Run a copy of the dashboard against this directory with:\n\n"
         "```bash\n"
@@ -425,7 +429,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="the study owner approved this exact data scope for public release",
     )
-    parser.add_argument("--limit", type=int, default=0, help="optional test cap; 0 exports the full corpus")
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=0,
+        help="test-only cap; a public AI26 export must be uncapped (0)",
+    )
     parser.add_argument("--graph", help="AnalyticalGraph JSON to include (optional)")
     parser.add_argument(
         "--graph-from-mongo",
@@ -438,6 +447,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.from_mongo and not args.approve_scope:
         parser.error(
             "--from-mongo requires --approve-scope: public data scope is an owner decision"
+        )
+    if args.from_mongo and args.limit:
+        parser.error(
+            "--limit is not allowed for a public AI26 snapshot: a capped export can select one "
+            "platform only. Omit it to export every platform."
         )
     if args.graph and args.graph_from_mongo:
         parser.error("choose --graph or --graph-from-mongo, not both")

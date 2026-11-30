@@ -83,6 +83,51 @@ def test_a_record_without_identity_or_text_is_dropped() -> None:
     assert public_record(empty) is None
 
 
+def test_x_and_bluesky_records_survive_the_public_projection() -> None:
+    from scripts.export_ai26_demo_bundle import public_record
+
+    for platform in ("x", "bluesky"):
+        document = _stored()
+        document["result"]["source"]["platform"] = platform
+        row = public_record(document)
+        assert row is not None
+        assert row["source"]["platform"] == platform
+        assert row["source"]["arena"] == "elites"
+        assert row["content"]["text"] == "Synthetic text about pacing."
+        assert row["analysis"]["summary"] == "Synthetic summary."
+        serialized = json.dumps(row, sort_keys=True)
+        for leaked in (
+            "cookies",
+            "not public",
+            "private.test",
+            "reviewer",
+            "platform_post_id",
+            "media_references",
+            "raw_capture",
+            "provenance",
+            "mongo-only",
+            "plugin_results",
+        ):
+            assert leaked not in serialized, (platform, leaked)
+
+
+def test_a_capped_mongo_export_is_refused(tmp_path: Path) -> None:
+    from scripts.export_ai26_demo_bundle import main
+
+    with pytest.raises(SystemExit) as stopped:
+        main(
+            [
+                "--from-mongo",
+                "--approve-scope",
+                "--limit",
+                "50",
+                "--output",
+                str(tmp_path / "bundle"),
+            ]
+        )
+    assert stopped.value.code == 2
+
+
 def test_writing_a_bundle_records_a_checksum_and_an_as_of_stamp(tmp_path: Path) -> None:
     from scripts.export_ai26_demo_bundle import _sha256, write_bundle
 
