@@ -43,6 +43,8 @@ REPO = Path(__file__).resolve().parents[1]
 INCLUDE = (
     "src/laclaugpt_visualization",
     "pyproject.toml",
+    "uv.lock",
+    "requirements-lock.txt",
     "README.md",
     "LICENSE",
     "docs/AI26_DASHBOARD_HANDOVER.md",
@@ -55,6 +57,7 @@ INCLUDE = (
     "scripts/install_ai26_demo_runtime.sh",
     "deploy/ai26-demo-linux-py312.lock",
     "deploy/ai26-demo-pyproject.sha256",
+    "scripts/audit_ai26_demo_snapshot.py",
     "scripts/run_ai26_dashboard.sh",
 )
 
@@ -181,9 +184,10 @@ def build(out_dir: Path, *, version: str | None = None, reproducible: bool = Tru
         "install": [
             "sha256sum -c ai26-demo-app-<version>.tar.gz.sha256",
             "tar -xzf ai26-demo-app-<version>.tar.gz",
-            "python -m venv .venv && .venv/bin/pip install -e .",
+            "cd ai26-demo-app && bash scripts/install_ai26_demo_runtime.sh",
+            "# installer enforces --require-hashes against deploy/ai26-demo-linux-py312.lock",
             "cp deploy/ai26-demo.env.example deploy/ai26-demo.env   # fill in, never commit",
-            "scripts/update_ai26_demo_release.sh --bundle <data bundle> --root <demo root>",
+            "scripts/update_ai26_demo_release.sh --bundle <data bundle> --manifest-sha256 <authenticated digest> --root <demo root>",
         ],
         "contains_no": ["credentials", "private data", ".env files", "tests", "virtualenvs"],
     }

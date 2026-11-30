@@ -93,6 +93,11 @@ elif [[ "$DRY_RUN" == 1 ]]; then
   VERIFY_ARGS+=(--synthetic-only)
 fi
 python3 "$VERIFY" "$BUNDLE" "${VERIFY_ARGS[@]}"
+# Independent recipient-side audit of actual bytes, even when the manifest digests match.
+# Reject a re-hashed but privacy-leaking snapshot before creating a release directory.
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+python3 "$SCRIPT_DIR/audit_ai26_demo_snapshot.py" --bundle "$BUNDLE"
+
 TARGET="$ROOT/releases/$STAMP"
 CURRENT="$ROOT/current"
 if [[ "$DRY_RUN" == "1" ]]; then

@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from export_ai26_demo_bundle import _sha256, audit_public_record
+from export_ai26_demo_bundle import _sha256, audit_public_payload, audit_public_record
 
 
 def verify(root: Path, expected_manifest: str | None, *, synthetic_only: bool = False) -> dict:
@@ -29,7 +29,9 @@ def verify(root: Path, expected_manifest: str | None, *, synthetic_only: bool = 
     count = 0
     with records.open(encoding="utf-8") as handle:
         for line in handle:
-            audit_public_record(json.loads(line))
+            row = json.loads(line)
+            audit_public_record(row)
+            audit_public_payload(row)
             count += 1
     if not count or count != manifest.get("records"):
         raise ValueError("snapshot record count mismatch")

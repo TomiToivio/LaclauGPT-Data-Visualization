@@ -131,6 +131,45 @@ def prune_private(value: Any) -> Any:
     return value
 
 
+# A second, fail-closed check on *emitted* payloads, not just the input allowlist.
+# Graph nodes need structural IDs; record payloads must never include internal identifiers.
+PUBLIC_PRIVATE_RECORD_KEYS = PRIVATE_KEYS | frozenset({
+    "raw_capture", "raw_metadata", "source_native_ids", "media_references",
+    "provenance", "review", "review_state", "evidence", "model_runs",
+    "plugin_results", "credentials", "password", "token", "authorization",
+    "cookie", "endpoint",
+})
+PUBLIC_PRIVATE_GRAPH_KEYS = frozenset({
+    "review_status", "review_state", "review", "provenance", "provenance_id",
+    "evidence_ids", "evidence_id", "evidence", "object_id", "relation_id",
+    "codebook_refs", "metadata", "raw_capture", "raw_metadata", "source_native_ids",
+    "model_runs", "plugin_results", "credentials", "password", "token",
+    "authorization", "cookie", "endpoint",
+})
+
+
+def audit_public_payload(value: Any, *, graph: bool = False, location: str = "$") -> None:
+    """Reject private keys at any depth, including arrays, before a public export is written.
+
+    This is a separate defensive gate from the projection. Graphs may retain structural node and
+    edge identifiers required to render the network, but not internal review/evidence IDs.
+    Paths in diagnostics contain only field names, never private values.
+    """
+    forbidden = PUBLIC_PRIVATE_GRAPH_KEYS if graph else PUBLIC_PRIVATE_RECORD_KEYS
+    if isinstance(value, Mapping):
+        for key, child in value.items():
+            if not isinstance(key, str):
+                raise TypeError(f"non-string public field at {location}")
+            if key.casefold() in forbidden:
+                raise ValueError(f"forbidden public field at {location}.{key}")
+            if key == "project_id" and str(child).strip().casefold() != "ai26":
+                raise ValueError(f"non-AI26 project at {location}")
+            audit_public_payload(child, graph=graph, location=f"{location}.{key}")
+    elif isinstance(value, (list, tuple)):
+        for index, child in enumerate(value):
+            audit_public_payload(child, graph=graph, location=f"{location}[{index}]")
+
+
 def _public_object(value: Any) -> Any:
     """Reduce one nested discourse object to its public fields, then prune what is left."""
     if isinstance(value, dict):
@@ -166,7 +205,7 @@ def public_record(
     if record.get("project_id") != "ai26" or (
         "project_id" in document and document["project_id"] != "ai26"
     ):
-        raise ValueError("public export requires explicit AI26 project scope")
+        raise ValueError("non-AI26 or unknown project scope: public export requires explicit AI26")
     source_url = str(record.get("source_url") or "").strip()
     if not source_url:
         return None
@@ -443,7 +482,10 @@ def write_bundle(
             dropped += 1
             continue
         audit_public_record(row)
+        audit_public_payload(row)
         kept.append(row)
+    if graph is not None:
+        audit_public_payload(graph, graph=True)
     if not kept:
         raise ValueError("no record survived the public allowlist; refusing to write an empty demo")
 
@@ -538,17 +580,27 @@ def _readme(manifest: Mapping[str, Any]) -> str:
 
 
 def _mongo_target_from_env() -> tuple[str, str] | None:
-    """Accept complete aliases only; disagreement must never select a store."""
-    pairs = [
-        (os.environ.get(prefix + "_URI"), os.environ.get(prefix + "_DATABASE"))
-        for prefix in ("LACLAUGPT_MONGODB", "LACLAUGPT_VIS_MONGODB")
-    ]
-    configured = [pair for pair in pairs if any(pair)]
-    if not configured or any(not all(pair) for pair in configured):
-        return None
-    if len(configured) == 2 and configured[0] != configured[1]:
-        raise ValueError("Mongo aliases disagree; refusing export")
-    return configured[0]
+    """Return the AI26 store target, or ``None`` when the environment names neither family.
+
+    Accept either complete variable family. Refuse partial families and conflicting values;
+    silently choosing a precedence can export a different store while producing valid hashes.
+    Error messages intentionally disclose variable names, not URIs or credentials.
+    """
+    legacy = (os.environ.get("LACLAUGPT_MONGODB_URI", "").strip(),
+              os.environ.get("LACLAUGPT_MONGODB_DATABASE", "").strip())
+    dashboard = (os.environ.get("LACLAUGPT_VIS_MONGODB_URI", "").strip(),
+                 os.environ.get("LACLAUGPT_VIS_MONGODB_DATABASE", "").strip())
+    if any(legacy) and not all(legacy):
+        raise ValueError("incomplete LACLAUGPT_MONGODB_URI / _DATABASE pair")
+    if any(dashboard) and not all(dashboard):
+        raise ValueError("incomplete LACLAUGPT_VIS_MONGODB_URI / _DATABASE pair")
+    if all(legacy) and all(dashboard) and legacy != dashboard:
+        raise ValueError("conflicting LACLAUGPT and LACLAUGPT_VIS MongoDB targets")
+    if all(legacy):
+        return legacy
+    if all(dashboard):
+        return dashboard
+    return None
 
 
 def validate_export_scope(database: str) -> None:

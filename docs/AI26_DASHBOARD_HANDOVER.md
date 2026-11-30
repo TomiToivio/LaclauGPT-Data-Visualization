@@ -1,9 +1,21 @@
 # AI26 dashboard handover: a copy Jeeves can run (issue #342)
 
+> **Public deployment HOLD (#366):** use an approved, checksummed **AI26-only snapshot** as the first public data source, not a standing live connection from a public host to the primary MongoDB. Full dataset handover is not blanket approval to publish personal/source data. Require a documented legal/source-terms review and the owner's explicit disclosure decision, independent recipient-side privacy audit, EP24 isolation evidence and pinned/hash-verified application dependencies before promotion. A direct live credential requires separate security review and explicit risk acceptance. This runbook documents existing code, not authorization to deploy.
+
 This is the Laskin side of the handover. It records what the development service actually runs,
 what a copy needs, and how to produce the one artefact a public copy is allowed to read. The
 private dashboard stays the authoritative research surface; the public one is a copy that reads a
 versioned bundle and nothing else.
+
+## Snapshot recipient verification (mandatory before public promotion)
+
+Use the versioned **bundle-only** copy; the public host must have no primary-store MongoDB credentials. After authenticated transfer, inspect the manifest and run the complete receiving-side audit on the **exact received bytes**:
+
+```bash
+python3 scripts/audit_ai26_demo_snapshot.py --bundle <staged-snapshot-directory>
+```
+
+The updater now runs this same full JSONL/graph scan automatically before creating a release, in addition to checking SHA-256 files. It rejects nested review/evidence/provenance keys, any record not explicitly tagged `ai26`, graph elements that explicitly identify a different project, bad file counts or checksums. A hash can prove consistency with a manifest, **not** that the manifest is independently trustworthy. Jeeves still independently inspects the exact received snapshot and verifies data publication policy, project isolation, freshness, HTTPS security and resource limits. **Never promote a production snapshot on test-only evidence.**
 
 ## 1. Verified development deployment (Laskin, 2026-11-27)
 

@@ -21,7 +21,9 @@ python scripts/build_ai26_demo_app_release.py --check dist/ai26-demo-app-<versio
 ```
 
 The manifest records the source commit, build date, the Python version used, the platform, the dashboard
-schema version, every member with its SHA-256 and the archive checksum. The archive carries no `.env` file, no
+schema version, every member with its SHA-256 and the archive checksum. The archive ships
+`requirements-lock.txt` and `uv.lock`; installs use the hash-enforced lock, not open dependency ranges. The
+archive carries no `.env` file, no
 tests, no virtualenv, no caches and no data — a release that quietly included a host's environment file would
 be the worst artefact to hand over, so the builder refuses rather than warns. It also omits the research
 workbench `pages/` directory: the public copy has only the inline Explore, Networks and Records views, and
@@ -53,8 +55,7 @@ platforms: arXiv, Bluesky, Mastodon, OpenAlex, podcast, Reddit, RSS, web, X and 
 `--platforms` explicitly names the permitted record platforms; include `unknown` to approve unidentified
 legacy rows. A capped `--limit` Mongo export is refused: a public bundle is always uncapped within
 its approved scope. The manifest records `platforms_requested`, observed `platforms` and
-`dropped_records`; the README repeats the requested scope. Optional graph exports are separately
-requested and must be approved for the same public release.
+`dropped_records`; the README repeats the requested scope. Real graph exports remain held pending independent AI26-only provenance verification.
 
 ## 3. Install one copy
 
