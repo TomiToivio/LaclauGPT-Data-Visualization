@@ -124,3 +124,17 @@ class TestProjection:
 
         assert manifest["platforms"] == ["rss", "x"]
         assert manifest["platforms_requested"] == "all declared"
+
+
+def test_default_scope_keeps_all_known_ai26_platforms(tmp_path):
+    known = ("arxiv", "bluesky", "mastodon", "openalex", "podcast", "reddit", "rss", "web", "x", "youtube")
+    rows = [record(platform, url=f"https://example.invalid/{platform}") for platform in known]
+    rows.append(record(None, url="https://example.invalid/unknown"))
+    manifest = bundle(tmp_path, rows, platforms=exporter.BUNDLE_PLATFORM_DEFAULT)
+    assert manifest["platforms"] == sorted(known)
+    assert manifest["dropped_records"] == 1
+
+
+def test_synthetic_cli_respects_an_explicit_scope(tmp_path):
+    assert exporter.main(["--synthetic", "--platforms", "rss", "--output", str(tmp_path / "bundle")]) == 0
+    assert all(row["source"]["platform"] == "rss" for row in emitted(tmp_path))

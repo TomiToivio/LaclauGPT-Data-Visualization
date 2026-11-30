@@ -230,6 +230,8 @@ def test_two_copies_install_and_updating_one_leaves_the_other_alone(tmp_path):
             assert result.returncode == 0, result.stderr
             assert (root / "current").exists()
 
+        original_a = (copy_a / "current").resolve()
+        original_b = (copy_b / "current").resolve()
         untouched = (copy_b / "current" / "records.jsonl").read_text(encoding="utf-8")
 
         # Update one copy only; the other must keep serving exactly the records it had. Compare content, not
@@ -237,6 +239,8 @@ def test_two_copies_install_and_updating_one_leaves_the_other_alone(tmp_path):
         # nothing about isolation.
         updated = _install(second_bundle, copy_a, health_url, bindir)
         assert updated.returncode == 0, updated.stderr
+        assert (copy_a / "current").resolve() != original_a
+        assert (copy_b / "current").resolve() == original_b
         assert len(list((copy_a / "releases").iterdir())) >= 2
         assert (copy_b / "current" / "records.jsonl").read_text(encoding="utf-8") == untouched
         assert (copy_b / "releases").resolve() != (copy_a / "releases").resolve()
