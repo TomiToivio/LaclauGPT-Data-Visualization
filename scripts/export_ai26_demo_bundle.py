@@ -116,6 +116,76 @@ ALLOWED_OBJECT = (
 )
 
 
+#: Graph fields a public copy needs for the Networks view. The upstream `kg_*` rows carry
+#: provenance (including evidence ids), review status and internal properties; those are
+#: deliberately not part of the public artifact.
+PUBLIC_GRAPH_META = frozenset({"project_id", "schema_version", "base_uri", "snapshot_sha256"})
+PUBLIC_NODE = (
+    "id",
+    "kind",
+    "label",
+    "layer",
+    "uri",
+    "valid_from",
+    "valid_to",
+    "assertion_kind",
+)
+PUBLIC_EDGE = (
+    "id",
+    "source",
+    "target",
+    "kind",
+    "layer",
+    "weight",
+    "directed",
+    "assertion_kind",
+    "valid_from",
+    "valid_to",
+)
+
+
+def public_graph(graph: Mapping[str, Any]) -> dict[str, Any]:
+    """Reduce an AnalyticalGraph to the fields the public Networks view may render.
+
+    The graph is a second data surface beside ``records.jsonl``. It is not enough to allowlist
+    record fields: upstream nodes and edges carry ``provenance`` (evidence ids, run ids), review
+    state and internal properties. This projection keeps stable identity, labels, layer,
+    endpoints and the one provenance field the view uses to match an edge to a public record —
+    ``source_url`` — and drops the rest at every depth.
+    """
+    if str(graph.get("project_id") or "").casefold() != "ai26":
+        raise ValueError("public graph must belong to AI26")
+    nodes: list[dict[str, Any]] = []
+    for node in graph.get("nodes") or []:
+        if not isinstance(node, Mapping):
+            continue
+        kept = {key: node[key] for key in PUBLIC_NODE if node.get(key) not in (None, "", [], {})}
+        if kept.get("id"):
+            nodes.append(kept)
+    edges: list[dict[str, Any]] = []
+    for edge in graph.get("edges") or []:
+        if not isinstance(edge, Mapping):
+            continue
+        kept = {key: edge[key] for key in PUBLIC_EDGE if edge.get(key) not in (None, "", [], {})}
+        if not kept.get("id") or not kept.get("source") or not kept.get("target"):
+            continue
+        provenance = edge.get("provenance")
+        source_url = ""
+        if isinstance(provenance, Mapping):
+            source_url = str(provenance.get("source_url") or "").strip()
+        if source_url:
+            kept["provenance"] = {"source_url": source_url}
+        edges.append(kept)
+    out: dict[str, Any] = {
+        key: graph[key] for key in PUBLIC_GRAPH_META if graph.get(key) not in (None, "", [], {})
+    }
+    out["nodes"] = nodes
+    out["edges"] = edges
+    if graph.get("input_truncated") is True:
+        out["input_truncated"] = True
+    return out
+
+
 def prune_private(value: Any) -> Any:
     """Recursively drop internal identifiers, review state and evidence links from a nested value.
 
@@ -580,14 +650,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         db = client[database]
         graph = None
         if args.graph:
-            graph = json.loads(Path(args.graph).read_text(encoding="utf-8"))
+            graph = public_graph(json.loads(Path(args.graph).read_text(encoding="utf-8")))
         elif args.graph_from_mongo:
             meta = db["kg_meta"].find_one({"project_id": "ai26"}, {"_id": 0})
             if meta is None:
                 parser.error("AI26 kg_meta is missing; cannot export the graph")
             nodes = list(db["kg_nodes"].find({"project_id": "ai26"}, {"_id": 0}))
             edges = list(db["kg_edges"].find({"project_id": "ai26"}, {"_id": 0}))
-            graph = {**meta, "nodes": nodes, "edges": edges}
+            graph = public_graph({**meta, "nodes": nodes, "edges": edges})
 
         query = {"project_id": "ai26"}
         # The private sections never leave the store, not even into a Python dict. Named so the bounded
