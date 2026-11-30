@@ -1,4 +1,5 @@
 """Optional RDF/Linked Data researcher page for Streamlit multipage navigation."""
+
 from __future__ import annotations
 
 import math
@@ -10,6 +11,7 @@ import streamlit as st
 
 from laclaugpt_visualization.config import get_settings
 from laclaugpt_visualization.demo_auth import require_login
+from laclaugpt_visualization.demo_guard import require_research_surface
 from laclaugpt_visualization.rdf import (
     THEORY_CAVEAT,
     RDFLimits,
@@ -21,6 +23,9 @@ from laclaugpt_visualization.rdf import (
     theory_label,
     validate_read_only_sparql,
 )
+
+# Issue #342: a public demo copy must not serve a research workbench page.
+require_research_surface()
 
 st.set_page_config(page_title="LaclauGPT RDF Explorer", layout="wide")
 # Security gate (#263): the multipage nav reaches every script directly, so each page gates itself before it
@@ -267,7 +272,9 @@ with graph_tab:
 
 with query_tab:
     st.markdown("#### Safe read-only semantic query")
-    st.caption("The dashboard refuses SPARQL update and federation operations and applies limits/timeouts.")
+    st.caption(
+        "The dashboard refuses SPARQL update and federation operations and applies limits/timeouts."
+    )
     predefined = capabilities.get("predefined_queries") or []
     selected = st.selectbox("Predefined query", [""] + [str(item) for item in predefined])
     advanced = st.checkbox("Advanced read-only SPARQL editor")
