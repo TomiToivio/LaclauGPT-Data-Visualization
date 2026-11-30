@@ -93,3 +93,12 @@ jobs:
           node-version: "22"
       - name: Node tests
         run: npm run test:legacy
+
+  public-demo-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: bash scripts/install_ai26_demo_runtime.sh

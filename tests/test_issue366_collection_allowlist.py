@@ -92,8 +92,14 @@ def test_the_exporter_source_has_no_bare_collection_subscripts() -> None:
     assert bare == set(), f"use collection(db, role) instead of db[...]: {sorted(bare)}"
 
 
-def test_the_script_is_the_only_place_that_names_a_collection() -> None:
-    """The allowlist is a single source of truth, not a copy of literals sprinkled around."""
+def test_collection_names_are_confined_to_the_allowlist_and_the_operator_scope() -> None:
+    """A name may appear in the allowlist and in the env-declared scope, nowhere else.
+
+    `validate_export_scope()` asks the operator to declare `AI26_EXPORT_COLLECTIONS` explicitly, so
+    the two record collections are legitimately written twice. Any third mention is a copy of the
+    truth that will drift away from it.
+    """
     source = _SCRIPT.read_text(encoding="utf-8")
     for name in ("kg_meta", "kg_nodes", "kg_edges", "ai26__records", "ai26__analysis_results"):
-        assert source.count(f'"{name}"') == 1, f"{name} is named more than once"
+        assert name in exporter.AI26_COLLECTIONS.values(), f"{name} is not in the allowlist"
+        assert source.count(f'"{name}"') <= 2, f"{name} is named more than twice"

@@ -14,6 +14,8 @@ Group=<demo-group>
 WorkingDirectory=<demo-root>/app
 Environment=LACLAUGPT_VIS_PROJECT_ID=ai26
 Environment=LACLAUGPT_VIS_DEMO_MODE=true
+Environment=LACLAUGPT_VIS_DEMO_SOURCE=bundle
+Environment=PYTHONPATH=<demo-root>/app/src
 Environment=LACLAUGPT_VIS_DEMO_BUNDLE=<demo-root>/current/records.jsonl
 # From the application release manifest; the page prints this revision.
 Environment=LACLAUGPT_VIS_RELEASE_SHA=<release-commit>
@@ -32,6 +34,11 @@ RestartSec=10
 TimeoutStopSec=30
 KillSignal=SIGINT
 PrivateTmp=true
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=4G
+CPUQuota=200%
+TasksMax=128
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=read-only

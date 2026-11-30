@@ -111,6 +111,53 @@ def test_x_and_bluesky_records_survive_the_public_projection() -> None:
             assert leaked not in serialized, (platform, leaked)
 
 
+def test_the_public_graph_keeps_endpoints_but_drops_provenance_and_review_state() -> None:
+    from scripts.export_ai26_demo_bundle import public_graph
+
+    graph = {
+        "project_id": "ai26",
+        "schema_version": "1.0.0",
+        "snapshot_sha256": "a" * 64,
+        "metadata": {"internal": "must not travel"},
+        "nodes": [
+            {
+                "id": "n1",
+                "kind": "actor",
+                "label": "Synthetic actor",
+                "layer": "sna",
+                "uri": "https://example.test/n1",
+                "provenance": {"evidence_ids": ["evidence:private"]},
+                "properties": {"review_status": "reviewed"},
+            }
+        ],
+        "edges": [
+            {
+                "id": "e1",
+                "source": "n1",
+                "target": "n2",
+                "kind": "mentions",
+                "layer": "sna",
+                "weight": 1,
+                "directed": True,
+                "provenance": {
+                    "source_url": "https://example.test/post/1",
+                    "evidence_ids": ["evidence:private"],
+                    "provenance_id": "prov:private",
+                },
+                "properties": {"review_status": "reviewed", "internal": "must not travel"},
+                "snapshot_id": "private-snapshot",
+            }
+        ],
+    }
+    public = public_graph(graph)
+    serialized = json.dumps(public, sort_keys=True)
+    assert public["project_id"] == "ai26"
+    assert public["nodes"][0]["label"] == "Synthetic actor"
+    assert public["edges"][0]["provenance"] == {"source_url": "https://example.test/post/1"}
+    for leaked in ("evidence:private", "prov:private", "reviewed", "private-snapshot", "must not travel"):
+        assert leaked not in serialized, leaked
+
+
 def test_a_capped_mongo_export_is_refused(tmp_path: Path) -> None:
     from scripts.export_ai26_demo_bundle import main
 
@@ -192,5 +239,5 @@ def test_the_demo_refuses_a_non_ai26_project() -> None:
 
     source = inspect.getsource(ai26_dashboard.run_demo)
     assert "EP24 is out of scope" in source
-    assert source.index("EP24 is out of scope") < source.index("load_ai26_snapshot")
+    assert source.index("EP24 is out of scope") < source.index("_demo_frame")
     assert ai26_dashboard.AI26_PROJECT_ID == "ai26"
