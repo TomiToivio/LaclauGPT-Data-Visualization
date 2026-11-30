@@ -43,6 +43,13 @@ The bundle is AI26 only: EP24 and every other project are refused rather than fi
 allowlist of fields and the canonical source URL and timestamps; raw payloads, provenance internals, review
 state, native ids and media references stay private.
 
+**Platform scope is a decision, not a side effect.** `--platforms` names what the bundle may carry; the default
+is `rss,web,x,bluesky,mastodon,youtube,reddit`, and `unknown` — a record whose platform was never identified at
+capture — is excluded unless it is named explicitly. On this corpus that default drops several hundred
+unidentified rows and says so in `manifest.json` (`dropped_records`) and in the bundle's `README.md`
+(`platform scope requested`). Publishing such a row is a decision the study makes by adding `unknown` to the
+flag, not something a build does quietly.
+
 ## 3. Install one copy
 
 ```bash
