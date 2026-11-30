@@ -492,6 +492,26 @@ def _readme(manifest: Mapping[str, Any]) -> str:
     )
 
 
+def _mongo_target_from_env() -> tuple[str, str] | None:
+    """Return the AI26 store target, or ``None`` when the environment names neither family.
+
+    Two generations of private configuration name the same database differently: the dashboard
+    reads ``LACLAUGPT_VIS_MONGODB_URI``/``_DATABASE`` (issue #330) while this exporter read
+    ``LACLAUGPT_MONGODB_URI``/``_DATABASE``. Requiring an operator to translate one into the other
+    by hand is how a bundle gets built from the wrong store, so both are accepted; the exporter's
+    own names win when both are set, which keeps existing calls working unchanged.
+    """
+    uri = os.environ.get("LACLAUGPT_MONGODB_URI") or os.environ.get(
+        "LACLAUGPT_VIS_MONGODB_URI"
+    )
+    database = os.environ.get("LACLAUGPT_MONGODB_DATABASE") or os.environ.get(
+        "LACLAUGPT_VIS_MONGODB_DATABASE"
+    )
+    if not uri or not database:
+        return None
+    return uri, database
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, help="directory to write the bundle into")
@@ -547,10 +567,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(manifest, indent=2, sort_keys=True))
         return 0
 
-    uri = os.environ.get("LACLAUGPT_MONGODB_URI")
-    database = os.environ.get("LACLAUGPT_MONGODB_DATABASE")
-    if not uri or not database:
-        parser.error("LACLAUGPT_MONGODB_URI and LACLAUGPT_MONGODB_DATABASE are required")
+    target = _mongo_target_from_env()
+    if target is None:
+        parser.error(
+            "LACLAUGPT_MONGODB_URI / _DATABASE are required "
+            "(or the dashboard's LACLAUGPT_VIS_MONGODB_URI / _DATABASE)"
+        )
+    uri, database = target
     from pymongo import MongoClient
 
     with MongoClient(uri, serverSelectionTimeoutMS=8000) as client:

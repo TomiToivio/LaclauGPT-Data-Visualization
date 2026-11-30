@@ -43,6 +43,11 @@ The bundle is AI26 only: EP24 and every other project are refused rather than fi
 allowlist of fields and the canonical source URL and timestamps; raw payloads, provenance internals, review
 state, native ids and media references stay private.
 
+The exporter reads the same store the dashboard reads: `LACLAUGPT_MONGODB_URI` / `_DATABASE` and the
+dashboard's `LACLAUGPT_VIS_MONGODB_URI` / `_DATABASE` are both accepted, and the exporter's own names win if
+both are set. A copy therefore configures one environment and both the dashboard and the export agree on it —
+there is no hand translation step and no way to export from a different store by forgetting one.
+
 **Platform scope is part of the approved corpus.** The default covers all currently identified AI26
 platforms: arXiv, Bluesky, Mastodon, OpenAlex, podcast, Reddit, RSS, web, X and YouTube.
 `--platforms` explicitly names the permitted record platforms; include `unknown` to approve unidentified
