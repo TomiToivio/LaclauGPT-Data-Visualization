@@ -210,7 +210,7 @@ def load_frame(source: str | Path, settings: Settings | None = None) -> pd.DataF
     elif suffix in {".jsonl", ".ndjson"}:
         records = [
             json.loads(line)
-            for line in path.read_text(encoding="utf-8").splitlines()
+            for line in path.read_text(encoding="utf-8").split("\n")
             if line.strip()
         ]
         return frame_from_records(records)

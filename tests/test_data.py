@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import json
+
 import pandas as pd
 
 from laclaugpt_visualization.data import (
     explode_labels,
     filter_frame,
     frame_from_records,
+    load_frame,
     normalize_frame,
 )
 
@@ -41,6 +44,30 @@ def test_normalize_frame_preserves_mixed_timestamp_formats() -> None:
     assert normalized["source_timestamp"].notna().all()
     assert normalized.loc[0, "source_timestamp"].isoformat() == "2026-11-30T02:12:20+00:00"
     assert normalized.loc[1, "source_timestamp"].isoformat() == "2026-11-29T19:46:04.324000+00:00"
+
+
+def test_load_frame_splits_jsonl_on_newlines_only(tmp_path) -> None:
+    path = tmp_path / "records.jsonl"
+    records = [
+        {
+            "source_url": "https://example.test/one",
+            "source": {"platform": "web"},
+            "content": {"text": "before\u2028after\u2029still one record"},
+        },
+        {
+            "source_url": "https://example.test/two",
+            "source": {"platform": "web"},
+            "content": {"text": "second record"},
+        },
+    ]
+    path.write_text(
+        "\n".join(json.dumps(record, ensure_ascii=False) for record in records) + "\n",
+        encoding="utf-8",
+    )
+
+    frame = load_frame(path)
+    assert len(frame) == 2
+    assert set(frame["source_url"]) == {record["source_url"] for record in records}
 
 
 def test_explode_labels_counts_values() -> None:
