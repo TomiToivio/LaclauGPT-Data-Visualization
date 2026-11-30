@@ -28,6 +28,21 @@ def test_normalize_frame_parses_list_columns() -> None:
     assert "AI politics" in normalized.loc[0, "searchable_text"]
 
 
+def test_normalize_frame_preserves_mixed_timestamp_formats() -> None:
+    normalized = normalize_frame(
+        pd.DataFrame(
+            [
+                {"document_id": "rfc", "source_timestamp": "Mon, 30 Nov 2026 02:12:20 GMT"},
+                {"document_id": "iso", "source_timestamp": "2026-11-29T19:46:04.324Z"},
+            ]
+        )
+    )
+
+    assert normalized["source_timestamp"].notna().all()
+    assert normalized.loc[0, "source_timestamp"].isoformat() == "2026-11-30T02:12:20+00:00"
+    assert normalized.loc[1, "source_timestamp"].isoformat() == "2026-11-29T19:46:04.324000+00:00"
+
+
 def test_explode_labels_counts_values() -> None:
     frame = normalize_frame(
         pd.DataFrame(

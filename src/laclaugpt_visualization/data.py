@@ -7,12 +7,11 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-
-from .label_aliases import canonicalize_frame
 import pandas as pd
 
 from .canonical import flatten_canonical, reconstruct_canonical
 from .config import Settings
+from .label_aliases import canonicalize_frame
 from .legacy_ep24 import adapt as adapt_ep24
 from .legacy_ep24 import looks_like_ep24
 from .phase0_adapter import adapt_phase0, looks_like_phase0
@@ -119,7 +118,13 @@ def normalize_frame(frame: pd.DataFrame) -> pd.DataFrame:
 
     for column in ("source_timestamp", "collection_timestamp", "analysis_timestamp"):
         if column in normalized:
-            normalized[column] = pd.to_datetime(normalized[column], errors="coerce", utc=True)
+            # Mongo holds both RFC 2822 feed dates and ISO timestamps in the same
+            # canonical field. Inferring one format from the first row silently
+            # coerces the other family to NaT, which empties the dashboard's
+            # publication clock and understates dated coverage.
+            normalized[column] = pd.to_datetime(
+                normalized[column], errors="coerce", utc=True, format="mixed"
+            )
         else:
             normalized[column] = pd.NaT
 
