@@ -5,7 +5,7 @@ This is the public, secret-free deployment runbook for the AI26 visualization se
 ## Development branch
 
 - `main` is the canonical active development branch. Create short-lived branches from `main` and merge validated changes back.
-- Research phases belong to the papers (Paper 1–4) and do not determine branch selection.
+- The former paper phases are retired; they do not govern research or development.
 - Historical `phase-N` branches are inert snapshots and must not receive new work.
 - Select AI26 explicitly with `LACLAUGPT_VIS_PROJECT_ID=ai26`.
 - The current AI26 default browser/data contract is `canonical`; select it with `LACLAUGPT_VIS_BROWSER_DATA_CONTRACT=canonical`. Use `phase0` only as an explicit historical compatibility override.
