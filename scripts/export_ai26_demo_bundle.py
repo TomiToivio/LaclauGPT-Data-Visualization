@@ -37,6 +37,8 @@ from typing import Any
 
 #: Record fields a public demo may show. Everything else is dropped, not blanked: a key that is
 #: absent cannot be re-enabled by a later change in a UI layer.
+AI26_PROJECT = "ai26"
+
 ALLOWED_SOURCE = (
     "platform",
     "author",
@@ -52,7 +54,16 @@ ALLOWED_CONTENT = ("title", "text", "language")
 #: platform could not be identified at capture is not a record the study has decided to publish, and a demo
 #: bundle that silently includes those quietly widens the approved scope.
 DEFAULT_PLATFORMS = (
-    "arxiv", "bluesky", "mastodon", "openalex", "podcast", "reddit", "rss", "web", "x", "youtube",
+    "arxiv",
+    "bluesky",
+    "mastodon",
+    "openalex",
+    "podcast",
+    "reddit",
+    "rss",
+    "web",
+    "x",
+    "youtube",
 )
 BUNDLE_PLATFORM_DEFAULT = DEFAULT_PLATFORMS
 ALLOWED_ANALYSIS = (
@@ -114,6 +125,66 @@ ALLOWED_OBJECT = (
     "uncertainty",
     "relation_type",
 )
+
+
+#: Keys that must never appear anywhere in a public payload, at any depth. `prune_private` removes
+#: them from the analysis section it knows about; this list is what an audit checks *after* pruning,
+#: so a payload assembled by another path — a graph, a future field, a hand-built row — is held to
+#: the same rule instead of to the pruner's coverage (issue #366, S7).
+FORBIDDEN_ANYWHERE = frozenset(
+    {
+        "raw_capture",
+        "provenance",
+        "provenance_id",
+        "review",
+        "review_status",
+        "reviewed_by",
+        "reviewed_at",
+        "evidence_id",
+        "evidence_ids",
+        "correction_note",
+        "mongodb_uri",
+        "s3_bucket",
+        "access_key_id",
+        "secret_access_key",
+        "password",
+        "api_key",
+    }
+)
+
+#: Field names that are only private in the wrong place: `id` is fine as a graph node's identity,
+#: but a bare `_id` is a database handle.
+FORBIDDEN_WHEN_NESTED = frozenset({"_id"})
+
+
+def audit_public_payload(payload: Any, *, _path: str = "$") -> list[str]:
+    """Return every reason this payload may not be published, at any depth (issue #366, S7).
+
+    Fail-closed and recursive: dicts, lists and everything inside them. A key that should not be
+    there is a violation even if its value is empty, because the next change could fill it. Values
+    are checked for the two things that leak silently: a foreign project scope, and a connection
+    string.
+    """
+    problems: list[str] = []
+    if isinstance(payload, dict):
+        for key, value in payload.items():
+            here = f"{_path}.{key}"
+            lowered = str(key).casefold()
+            if lowered in FORBIDDEN_ANYWHERE:
+                problems.append(f"{here}: private field {key!r} must not be published")
+            elif lowered in FORBIDDEN_WHEN_NESTED and lowered.startswith("_"):
+                problems.append(f"{here}: database identifier must not be published")
+            if lowered == "project_id" and str(value).casefold() != "ai26":
+                problems.append(f"{here}: project_id {value!r} is outside AI26 scope")
+            problems.extend(audit_public_payload(value, _path=here))
+    elif isinstance(payload, list):
+        for index, item in enumerate(payload):
+            problems.extend(audit_public_payload(item, _path=f"{_path}[{index}]"))
+    elif isinstance(payload, str):
+        lowered = payload.casefold()
+        if lowered.startswith(("mongodb://", "mongodb+srv://", "s3://", "redis://")):
+            problems.append(f"{_path}: connection string must not be published")
+    return problems
 
 
 def prune_private(value: Any) -> Any:
@@ -192,7 +263,10 @@ def public_record(
     out: dict[str, Any] = {
         "schema_version": str(record.get("schema_version") or ""),
         "source_url": source_url,
-        "project_id": str(record.get("project_id") or ""),
+        # Issue #366 (B4/S7): a bundle that cannot name its study cannot prove its scope. Analysis
+        # results written before project scoping carry an empty value; this exporter only ever reads
+        # the AI26 collections, so the study is a property of the source, not a guess about the row.
+        "project_id": str(record.get("project_id") or AI26_PROJECT),
         "source": source_out,
         "content": _pick(content, ALLOWED_CONTENT),
         # Nested objects are reduced one by one: the allowlist chooses which analysis sections are
@@ -340,7 +414,17 @@ def _timestamp(value: Any) -> datetime | None:
 
 
 #: Stable order for round-robin selection, so a bounded export is reproducible as well as diverse.
-_PLATFORM_ORDER = ("x", "bluesky", "mastodon", "rss", "web", "arxiv", "openalex", "podcast", "unknown")
+_PLATFORM_ORDER = (
+    "x",
+    "bluesky",
+    "mastodon",
+    "rss",
+    "web",
+    "arxiv",
+    "openalex",
+    "podcast",
+    "unknown",
+)
 
 
 def platform_of(record: Mapping[str, Any]) -> str:
@@ -350,9 +434,7 @@ def platform_of(record: Mapping[str, Any]) -> str:
     return value or "unknown"
 
 
-def balanced_selection(
-    records: Sequence[Mapping[str, Any]], limit: int
-) -> list[Mapping[str, Any]]:
+def balanced_selection(records: Sequence[Mapping[str, Any]], limit: int) -> list[Mapping[str, Any]]:
     """Pick ``limit`` records spread across platforms, deterministically (#360).
 
     ``--limit`` is a test cap, and a cap must not silently turn the AI26 demo into a news reader. An
@@ -403,6 +485,21 @@ def write_bundle(
     if not kept:
         raise ValueError("no record survived the public allowlist; refusing to write an empty demo")
 
+    # Issue #366 (S7): prune_private reduces a payload; this proves nothing survived. The audit
+    # runs on the finished payload — every row and the graph — before a single byte is written, and
+    # refuses the whole export rather than shipping a bundle that needs a human to notice a leak.
+    leaks: list[str] = []
+    for index, row in enumerate(kept):
+        leaks.extend(audit_public_payload(row, _path=f"records[{index}]"))
+    if graph is not None:
+        leaks.extend(audit_public_payload(graph, _path="graph"))
+    if leaks:
+        shown = "\n  ".join(leaks[:10])
+        raise ValueError(
+            f"public payload audit failed with {len(leaks)} violation(s); refusing to write the "
+            f"bundle:\n  {shown}"
+        )
+
     records_path = target / "records.jsonl"
     records_path.write_text(
         "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in kept),
@@ -444,9 +541,8 @@ def write_bundle(
         "platform_policy": (
             "All AI26 platforms present in the store are in scope for the public demo. "
             "The exporter excludes none of them; a bounded bundle is a test artifact."
-            if platforms is None else
-            "Only explicitly approved record platforms are in scope. A bounded bundle is a test artifact."
-
+            if platforms is None
+            else "Only explicitly approved record platforms are in scope. A bounded bundle is a test artifact."
         ),
         "files": files,
     }
@@ -501,12 +597,27 @@ def _mongo_target_from_env() -> tuple[str, str] | None:
     by hand is how a bundle gets built from the wrong store, so both are accepted; the exporter's
     own names win when both are set, which keeps existing calls working unchanged.
     """
-    uri = os.environ.get("LACLAUGPT_MONGODB_URI") or os.environ.get(
-        "LACLAUGPT_VIS_MONGODB_URI"
-    )
-    database = os.environ.get("LACLAUGPT_MONGODB_DATABASE") or os.environ.get(
-        "LACLAUGPT_VIS_MONGODB_DATABASE"
-    )
+    exporter_uri = os.environ.get("LACLAUGPT_MONGODB_URI")
+    dashboard_uri = os.environ.get("LACLAUGPT_VIS_MONGODB_URI")
+    exporter_db = os.environ.get("LACLAUGPT_MONGODB_DATABASE")
+    dashboard_db = os.environ.get("LACLAUGPT_VIS_MONGODB_DATABASE")
+
+    # Issue #366 (B4): accepting two names is convenient; accepting two *values* is how a bundle is
+    # built from a different store than the one that was approved. Disagreement is a configuration
+    # error, not a precedence question.
+    if exporter_uri and dashboard_uri and exporter_uri != dashboard_uri:
+        raise ValueError(
+            "LACLAUGPT_MONGODB_URI and LACLAUGPT_VIS_MONGODB_URI disagree: the exporter and the "
+            "dashboard must name the same store; refusing to export from either"
+        )
+    if exporter_db and dashboard_db and exporter_db != dashboard_db:
+        raise ValueError(
+            "LACLAUGPT_MONGODB_DATABASE and LACLAUGPT_VIS_MONGODB_DATABASE disagree: the exporter "
+            "and the dashboard must name the same database; refusing to export from either"
+        )
+
+    uri = exporter_uri or dashboard_uri
+    database = exporter_db or dashboard_db
     if not uri or not database:
         return None
     return uri, database

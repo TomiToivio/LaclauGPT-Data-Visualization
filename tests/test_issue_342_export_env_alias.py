@@ -9,6 +9,7 @@ bundle would still be internally consistent.
 
 These tests pin both families, their precedence, and the refusal when neither is present.
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -54,12 +55,24 @@ def test_the_exporter_variables_still_work(monkeypatch):
     assert bundle._mongo_target_from_env() == ("mongodb://legacy-host:27017", "vasama_ai")
 
 
-def test_the_exporter_variables_win_when_both_are_set(monkeypatch):
-    """An explicit exporter setting is never overridden by the dashboard's default."""
+def test_two_disagreeing_stores_are_refused_instead_of_ranked(monkeypatch):
+    """Issue #366 (B4): this used to pick a winner. A bundle built from a different store than the
+    one the dashboard shows is not a precedence question, it is a misconfiguration, so it fails."""
     monkeypatch.setenv("LACLAUGPT_MONGODB_URI", "mongodb://chosen:27017")
     monkeypatch.setenv("LACLAUGPT_MONGODB_DATABASE", "chosen_db")
     monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_URI", "mongodb://dashboard:27017")
     monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_DATABASE", "dashboard_db")
+
+    with pytest.raises(ValueError, match="disagree"):
+        bundle._mongo_target_from_env()
+
+
+def test_agreeing_families_export_the_named_store(monkeypatch):
+    """The same store named twice is one store, and both variable families may be in use."""
+    monkeypatch.setenv("LACLAUGPT_MONGODB_URI", "mongodb://chosen:27017")
+    monkeypatch.setenv("LACLAUGPT_MONGODB_DATABASE", "chosen_db")
+    monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_URI", "mongodb://chosen:27017")
+    monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_DATABASE", "chosen_db")
 
     assert bundle._mongo_target_from_env() == ("mongodb://chosen:27017", "chosen_db")
 

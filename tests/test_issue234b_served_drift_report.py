@@ -87,8 +87,8 @@ def test_porcelain_branches_are_normalised_to_short_names():
 
 def test_listeners_are_read_per_port():
     text = (
-        "LISTEN 0 2048 100.115.95.109:8501 0.0.0.0:* users:((\"python\",pid=342140,fd=6))\n"
-        "LISTEN 0 2048 100.115.95.109:8503 0.0.0.0:* users:((\"python\",pid=3681895,fd=6))\n"
+        "LISTEN 0 2048 192.0.2.10:8501 0.0.0.0:* users:((\"python\",pid=342140,fd=6))\n"
+        "LISTEN 0 2048 192.0.2.10:8503 0.0.0.0:* users:((\"python\",pid=3681895,fd=6))\n"
         "State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\n"
     )
     assert drift.parse_listeners(text) == {8501: 342140, 8503: 3681895}
