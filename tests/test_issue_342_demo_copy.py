@@ -101,6 +101,21 @@ def test_an_empty_public_bundle_is_refused(tmp_path: Path) -> None:
         write_bundle([], tmp_path)
 
 
+def test_a_full_corpus_bundle_can_keep_an_identifiable_record_without_text(
+    tmp_path: Path,
+) -> None:
+    from scripts.export_ai26_demo_bundle import public_record, write_bundle
+
+    empty = _stored()
+    empty["result"]["content"] = {"title": "", "text": ""}
+    assert public_record(empty) is None
+    assert public_record(empty, require_text=False)["source_url"] == "https://example.test/post/1"
+
+    manifest = write_bundle([_stored(), empty], tmp_path, include_empty=True)
+    assert manifest["records"] == 2
+    assert manifest["dropped_records"] == 0
+
+
 def test_the_demo_renders_only_read_only_views() -> None:
     assert DEMO_TABS == ("Explore", "Networks", "Records")
     for private_view in ("Reports", "RAG Chat", "Configuration", "Hermes", "Diagnostics"):
