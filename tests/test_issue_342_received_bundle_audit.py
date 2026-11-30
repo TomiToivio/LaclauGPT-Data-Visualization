@@ -35,7 +35,7 @@ def _change_row_and_rehash(directory: Path, update) -> None:
     rows = [json.loads(line) for line in records.read_text(encoding="utf-8").splitlines()]
     update(rows[0])
     records.write_text(
-        "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
         encoding="utf-8",
     )
     manifest_path = directory / "manifest.json"
