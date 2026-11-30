@@ -7,6 +7,16 @@ what a copy needs, and how to produce the one artefact a public copy is allowed 
 private dashboard stays the authoritative research surface; the public one is a copy that reads a
 versioned bundle and nothing else.
 
+## Snapshot recipient verification (mandatory before public promotion)
+
+Use the versioned **bundle-only** copy; the public host must have no primary-store MongoDB credentials. After authenticated transfer, inspect the manifest and run the complete receiving-side audit on the **exact received bytes**:
+
+```bash
+python3 scripts/audit_ai26_demo_snapshot.py --bundle <staged-snapshot-directory>
+```
+
+The updater now runs this same full JSONL/graph scan automatically before creating a release, in addition to checking SHA-256 files. It rejects nested review/evidence/provenance keys, any record not explicitly tagged `ai26`, graph elements that explicitly identify a different project, bad file counts or checksums. A hash can prove consistency with a manifest, **not** that the manifest is independently trustworthy. Jeeves still independently inspects the exact received snapshot and verifies data publication policy, project isolation, freshness, HTTPS security and resource limits. **Never promote a production snapshot on test-only evidence.**
+
 ## 1. Verified development deployment (Laskin, 2026-11-27)
 
 | Item | Verified value |
