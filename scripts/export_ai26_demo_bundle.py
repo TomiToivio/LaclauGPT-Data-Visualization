@@ -986,7 +986,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             records_cursor = balanced_selection(window, cap)
         analyses_cursor = collection(db, "analyses").find(
-            query, {"_id": 0, "result": 1, "source_url": 1}
+            query, {"_id": 0, "result": 1, "source_url": 1, "project_id": 1}
         )
         if args.limit and args.limit > 0:
             analyses_cursor = analyses_cursor.limit(args.limit)
