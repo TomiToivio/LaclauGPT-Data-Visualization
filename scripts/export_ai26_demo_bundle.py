@@ -30,7 +30,8 @@ import json
 import os
 import subprocess
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
@@ -78,11 +79,15 @@ def _pick(source: Mapping[str, Any], keys: Sequence[str]) -> dict[str, Any]:
     return {key: source[key] for key in keys if source.get(key) not in (None, "", [], {})}
 
 
-def public_record(document: Mapping[str, Any]) -> dict[str, Any] | None:
+def public_record(
+    document: Mapping[str, Any], *, require_text: bool = True
+) -> dict[str, Any] | None:
     """Reduce one stored record to the public demo shape, or drop it.
 
     A record without ``source_url`` is not a record the dashboard can identify, so it is dropped
-    rather than emitted with a made-up key.
+    rather than emitted with a made-up key. ``require_text=False`` is used for a full-corpus
+    snapshot: an empty but identifiable collection record still belongs in the count, while the
+    default keeps the test fixture and synthetic packaging behaviour unchanged.
     """
     nested = document.get("result")
     record: Mapping[str, Any] = nested if isinstance(nested, Mapping) else document
@@ -95,15 +100,26 @@ def public_record(document: Mapping[str, Any]) -> dict[str, Any] | None:
     source = source if isinstance(source, Mapping) else {}
     content = content if isinstance(content, Mapping) else {}
     analysis = analysis if isinstance(analysis, Mapping) else {}
+    source_out = _pick(source, ALLOWED_SOURCE)
+    # The canonical record keeps the arena at the top level, while the view frame expects it on
+    # source. Do not drop a whole arena from the public bundle because of that shape difference.
+    arena = str(
+        record.get("arena")
+        or source.get("arena")
+        or (source.get("raw_metadata") or {}).get("arena")
+        or ""
+    ).strip()
+    if arena:
+        source_out["arena"] = arena
     out: dict[str, Any] = {
         "schema_version": str(record.get("schema_version") or ""),
         "source_url": source_url,
         "project_id": str(record.get("project_id") or ""),
-        "source": _pick(source, ALLOWED_SOURCE),
+        "source": source_out,
         "content": _pick(content, ALLOWED_CONTENT),
         "analysis": _pick(analysis, ALLOWED_ANALYSIS),
     }
-    if not out["content"].get("text") and not out["content"].get("title"):
+    if require_text and not out["content"].get("text") and not out["content"].get("title"):
         # A demo exists to show documents; a row with neither a title nor text renders as an empty
         # card and invites the reader to conclude the corpus is empty.
         return None
@@ -217,6 +233,30 @@ def _revision() -> str:
         return ""
 
 
+def _timestamp(value: Any) -> datetime | None:
+    """Parse an AI26 source timestamp without letting one malformed row set the as-of stamp."""
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        seconds = float(value) / 1000 if abs(float(value)) > 1e12 else float(value)
+        try:
+            return datetime.fromtimestamp(seconds, tz=UTC)
+        except (OverflowError, OSError, ValueError):
+            return None
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text)
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+    except ValueError:
+        try:
+            parsed = parsedate_to_datetime(text)
+            return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+
 def write_bundle(
     records: Iterable[Mapping[str, Any]],
     output_dir: str | Path,
@@ -224,6 +264,8 @@ def write_bundle(
     as_of: str | None = None,
     graph: Mapping[str, Any] | None = None,
     source_label: str = "synthetic",
+    include_empty: bool = False,
+    analysis_rows: int = 0,
 ) -> dict[str, Any]:
     """Write ``records.jsonl``, optional ``graph.json``, ``manifest.json`` and ``README.md``."""
     target = Path(output_dir)
@@ -231,7 +273,7 @@ def write_bundle(
     kept: list[dict[str, Any]] = []
     dropped = 0
     for document in records:
-        row = public_record(document)
+        row = public_record(document, require_text=not include_empty)
         if row is None:
             dropped += 1
             continue
@@ -252,18 +294,24 @@ def write_bundle(
         )
         files["graph.json"] = _sha256(graph_path)
 
-    stamps = sorted(
-        str(row["source"].get("created_at") or "")
+    parsed_stamps = [
+        stamp
         for row in kept
-        if row["source"].get("created_at")
+        if (stamp := _timestamp(row["source"].get("created_at"))) is not None
+    ]
+    now = datetime.now(UTC)
+    recent = [stamp for stamp in parsed_stamps if stamp <= now + timedelta(days=1)]
+    data_as_of = as_of or (
+        max(recent or parsed_stamps).astimezone(UTC).isoformat() if parsed_stamps else ""
     )
     manifest = {
         "bundle_version": 1,
         "generated_at": datetime.now(UTC).isoformat(),
-        "data_as_of": as_of or (stamps[-1] if stamps else ""),
+        "data_as_of": data_as_of,
         "source": source_label,
         "code_revision": _revision(),
         "records": len(kept),
+        "analysis_results": int(analysis_rows),
         "dropped_records": dropped,
         "platforms": sorted({str(row["source"].get("platform") or "unknown") for row in kept}),
         "arenas": sorted({str(row["source"].get("arena") or "unknown") for row in kept}),
@@ -309,8 +357,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="the study owner approved this exact data scope for public release",
     )
-    parser.add_argument("--limit", type=int, default=5000)
+    parser.add_argument("--limit", type=int, default=0, help="optional test cap; 0 exports the full corpus")
     parser.add_argument("--graph", help="AnalyticalGraph JSON to include (optional)")
+    parser.add_argument(
+        "--graph-from-mongo",
+        action="store_true",
+        help="export the full AI26 kg_meta/kg_nodes/kg_edges graph (requires --from-mongo)",
+    )
     parser.add_argument("--as-of", default="", help="data-as-of timestamp to record")
     args = parser.parse_args(argv)
 
@@ -318,6 +371,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(
             "--from-mongo requires --approve-scope: public data scope is an owner decision"
         )
+    if args.graph and args.graph_from_mongo:
+        parser.error("choose --graph or --graph-from-mongo, not both")
     if not args.from_mongo:
         manifest = write_bundle(_synthetic(), args.output, as_of=args.as_of or "synthetic")
         print(json.dumps(manifest, indent=2, sort_keys=True))
@@ -329,16 +384,76 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("LACLAUGPT_MONGODB_URI and LACLAUGPT_MONGODB_DATABASE are required")
     from pymongo import MongoClient
 
-    graph = None
-    if args.graph:
-        graph = json.loads(Path(args.graph).read_text(encoding="utf-8"))
     with MongoClient(uri, serverSelectionTimeoutMS=8000) as client:
-        documents = list(
-            client[database]["ai26__analysis_results"].find({}, {"_id": 0}).limit(args.limit)
+        db = client[database]
+        graph = None
+        if args.graph:
+            graph = json.loads(Path(args.graph).read_text(encoding="utf-8"))
+        elif args.graph_from_mongo:
+            meta = db["kg_meta"].find_one({"project_id": "ai26"}, {"_id": 0})
+            if meta is None:
+                parser.error("AI26 kg_meta is missing; cannot export the graph")
+            nodes = list(db["kg_nodes"].find({"project_id": "ai26"}, {"_id": 0}))
+            edges = list(db["kg_edges"].find({"project_id": "ai26"}, {"_id": 0}))
+            graph = {**meta, "nodes": nodes, "edges": edges}
+
+        query = {"project_id": "ai26"}
+        records_cursor = db["ai26__records"].find(
+            query,
+            {
+                "_id": 0,
+                "raw_capture": 0,
+                "provenance": 0,
+                "intermediate": 0,
+                "evidence": 0,
+                "human_readable": 0,
+                "legacy": 0,
+            },
         )
-    manifest = write_bundle(
-        documents, args.output, as_of=args.as_of, graph=graph, source_label="approved AI26 export"
-    )
+        if args.limit and args.limit > 0:
+            records_cursor = records_cursor.limit(args.limit)
+        analyses_cursor = db["ai26__analysis_results"].find(
+            query, {"_id": 0, "result": 1, "source_url": 1}
+        )
+        if args.limit and args.limit > 0:
+            analyses_cursor = analyses_cursor.limit(args.limit)
+
+        # Keep only the public projection of each analysis, keyed by source identity.
+        analyses_by_url: dict[str, dict[str, Any]] = {}
+        analysis_count = 0
+        for analysis in analyses_cursor:
+            row = public_record(analysis, require_text=False)
+            if row is None:
+                continue
+            analysis_count += 1
+            analyses_by_url[row["source_url"]] = row
+
+        def export_rows() -> Iterable[Mapping[str, Any]]:
+            seen: set[str] = set()
+            for record in records_cursor:
+                row = public_record(record, require_text=False)
+                if row is None:
+                    continue
+                seen.add(row["source_url"])
+                analysis = analyses_by_url.get(row["source_url"])
+                if analysis is not None:
+                    row["analysis"] = analysis.get("analysis", {})
+                yield row
+            # A stored analysis can outlive a bounded record window; it is still part of the
+            # approved full AI26 export. It is emitted once, with its own public projection.
+            for url, analysis in analyses_by_url.items():
+                if url not in seen:
+                    yield analysis
+
+        manifest = write_bundle(
+            export_rows(),
+            args.output,
+            as_of=args.as_of,
+            graph=graph,
+            source_label="approved AI26 export",
+            include_empty=True,
+            analysis_rows=analysis_count,
+        )
     print(json.dumps(manifest, indent=2, sort_keys=True))
     return 0
 
