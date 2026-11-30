@@ -325,6 +325,44 @@ def _timestamp(value: Any) -> datetime | None:
             return None
 
 
+#: Stable order for round-robin selection, so a bounded export is reproducible as well as diverse.
+_PLATFORM_ORDER = ("x", "bluesky", "mastodon", "rss", "web", "arxiv", "openalex", "podcast", "unknown")
+
+
+def platform_of(record: Mapping[str, Any]) -> str:
+    """The platform a stored record belongs to, as the demo groups it."""
+    source = record.get("source") if isinstance(record.get("source"), Mapping) else {}
+    value = str((source or {}).get("platform") or "").strip().casefold()
+    return value or "unknown"
+
+
+def balanced_selection(
+    records: Sequence[Mapping[str, Any]], limit: int
+) -> list[Mapping[str, Any]]:
+    """Pick ``limit`` records spread across platforms, deterministically (#360).
+
+    ``--limit`` is a test cap, and a cap must not silently turn the AI26 demo into a news reader. An
+    unsorted ``find().limit(n)`` returns whatever Mongo keeps first, which on this store was fifty RSS
+    records and nothing else — a bundle that looked like the corpus and contained one platform.
+
+    The rule is round-robin over a fixed platform order, so every platform present gets a turn before any
+    gets a second one, and the same store produces the same sample.
+    """
+    if limit <= 0:
+        return list(records)
+    buckets: dict[str, list[Mapping[str, Any]]] = {}
+    for record in records:
+        buckets.setdefault(platform_of(record), []).append(record)
+    order = [p for p in _PLATFORM_ORDER if p in buckets]
+    order += sorted(p for p in buckets if p not in _PLATFORM_ORDER)
+    picked: list[Mapping[str, Any]] = []
+    while len(picked) < limit and any(buckets[p] for p in order):
+        for platform in order:
+            if buckets[platform] and len(picked) < limit:
+                picked.append(buckets[platform].pop(0))
+    return picked
+
+
 def write_bundle(
     records: Iterable[Mapping[str, Any]],
     output_dir: str | Path,
@@ -334,6 +372,7 @@ def write_bundle(
     source_label: str = "synthetic",
     include_empty: bool = False,
     analysis_rows: int = 0,
+    bounded_limit: int = 0,
 ) -> dict[str, Any]:
     """Write ``records.jsonl``, optional ``graph.json``, ``manifest.json`` and ``README.md``."""
     target = Path(output_dir)
@@ -383,6 +422,16 @@ def write_bundle(
         "dropped_records": dropped,
         "platforms": sorted({str(row["source"].get("platform") or "unknown") for row in kept}),
         "arenas": sorted({str(row["source"].get("arena") or "unknown") for row in kept}),
+        # #360: a capped bundle is a test artifact, and the manifest says so. Without this, "platforms:
+        # [rss]" reads as a policy decision about what the study may publish rather than as the shape of
+        # whatever the store happened to return first.
+        "bounded_limit": int(bounded_limit) if bounded_limit else None,
+        "is_full_corpus": not bounded_limit,
+        "platform_policy": (
+            "All AI26 platforms present in the store are in scope for the public demo. The exporter "
+            "excludes none of them; a bundle that contains only one platform is a bounded test artifact, "
+            "not a publication decision."
+        ),
         "files": files,
     }
     (target / "manifest.json").write_text(
@@ -415,7 +464,13 @@ def _readme(manifest: Mapping[str, Any]) -> str:
         "```\n\n"
         "This bundle contains only the allowlisted fields the public views render. It holds no raw\n"
         "capture payloads, provenance internals, review state, native ids, credentials, endpoints or\n"
-        "media references. Verify a copy against `manifest.json` (sha256 per file) before serving it.\n"
+        "media references. Verify a copy against `manifest.json` (sha256 per file) before serving it.\n\n"
+        "## Scope of the platform list\n\n"
+        "All AI26 platforms present in the store are in scope; the exporter excludes none of them.\n"
+        "If the list above names a single platform, check `manifest.json`: a bundle with\n"
+        "`is_full_corpus: false` was produced with `--limit` and is a **test artifact**, not the\n"
+        "publication scope (#360). An empty platform in a full bundle means the store had no such\n"
+        "records at the data-as-of time, which is a fact about the corpus, not about this export.\n"
     )
 
 
@@ -480,20 +535,38 @@ def main(argv: Sequence[str] | None = None) -> int:
             graph = {**meta, "nodes": nodes, "edges": edges}
 
         query = {"project_id": "ai26"}
-        records_cursor = db["ai26__records"].find(
-            query,
-            {
-                "_id": 0,
-                "raw_capture": 0,
-                "provenance": 0,
-                "intermediate": 0,
-                "evidence": 0,
-                "human_readable": 0,
-                "legacy": 0,
-            },
-        )
+        # The private sections never leave the store, not even into a Python dict. Named so the bounded
+        # per-platform read below scans exactly the same fields as the full pass (#360).
+        projection = {
+            "_id": 0,
+            "raw_capture": 0,
+            "provenance": 0,
+            "intermediate": 0,
+            "evidence": 0,
+            "human_readable": 0,
+            "legacy": 0,
+        }
+        records_cursor = db["ai26__records"].find(query, projection)
         if args.limit and args.limit > 0:
-            records_cursor = records_cursor.limit(args.limit)
+            # A bounded export is a test aid, and a test aid must still look like the corpus (#360).
+            # A contiguous window is not good enough: sorting by `source_url` puts every `did:plc:` handle
+            # first, so the window itself becomes one platform before balancing even starts. Read a slice
+            # per platform present, then take a round-robin sample across them.
+            cap = int(args.limit)
+            present = sorted(
+                {str(p or "") for p in db["ai26__records"].distinct("source.platform", query)}
+            )
+            per_platform = max(cap // max(len(present), 1) + 1, 1)
+            window: list[Mapping[str, Any]] = []
+            for platform in present:
+                platform_query = {**query, "source.platform": platform} if platform else query
+                window.extend(
+                    db["ai26__records"]
+                    .find(platform_query, projection)
+                    .sort("source_url", 1)
+                    .limit(per_platform)
+                )
+            records_cursor = balanced_selection(window, cap)
         analyses_cursor = db["ai26__analysis_results"].find(
             query, {"_id": 0, "result": 1, "source_url": 1}
         )
@@ -523,8 +596,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 yield row
             # A stored analysis can outlive a bounded record window; it is still part of the
             # approved full AI26 export. It is emitted once, with its own public projection.
+            # A stored analysis can outlive a bounded record window, but a cap must mean one number.
+            # A `--limit 50` export that reports 99 records is a cap nobody can reason about, so a
+            # bounded (test) bundle carries exactly the records selected and no orphan analyses.
+            if args.limit:
+                return
             for url, analysis in analyses_by_url.items():
-                if url not in seen:
+                if url != "" and url not in seen:
                     yield analysis
 
         manifest = write_bundle(
@@ -535,6 +613,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             source_label="approved AI26 export",
             include_empty=True,
             analysis_rows=analysis_count,
+            bounded_limit=int(args.limit or 0),
         )
     print(json.dumps(manifest, indent=2, sort_keys=True))
     return 0
