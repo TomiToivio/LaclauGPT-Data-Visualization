@@ -24,13 +24,13 @@ from laclaugpt_visualization.admin_profile import (
 
 
 def _profile(**overrides):
-    values = dict(
-        host="127.0.0.1",
-        port=8601,
-        demo_mode=False,
-        password_configured=True,
-        auth_config_configured=False,
-    )
+    values = {
+        "host": "127.0.0.1",
+        "port": 8601,
+        "demo_mode": False,
+        "password_configured": True,
+        "auth_config_configured": False,
+    }
     values.update(overrides)
     return validate_admin_profile(**values)
 
