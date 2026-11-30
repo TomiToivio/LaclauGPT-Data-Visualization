@@ -54,6 +54,9 @@ def test_the_release_carries_the_application_and_its_documented_install_path(tmp
     assert "ai26-demo-app/scripts/update_ai26_demo_release.sh" in names
     assert "ai26-demo-app/deploy/ai26-demo.env.example" in names
     assert "ai26-demo-app/docs/ai26-demo-handover.md" in names
+    assert "ai26-demo-app/requirements-lock.txt" in names
+    assert "ai26-demo-app/uv.lock" in names
+    assert any("--require-hashes" in step for step in manifest["install"])
     assert manifest["file_count"] == len(manifest["files"]) == len(names)
 
 

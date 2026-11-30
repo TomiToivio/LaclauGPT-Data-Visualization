@@ -21,7 +21,9 @@ python scripts/build_ai26_demo_app_release.py --check dist/ai26-demo-app-<versio
 ```
 
 The manifest records the source commit, build date, the Python version used, the platform, the dashboard
-schema version, every member with its SHA-256 and the archive checksum. The archive carries no `.env` file, no
+schema version, every member with its SHA-256 and the archive checksum. The archive ships
+`requirements-lock.txt` and `uv.lock`; installs use the hash-enforced lock, not open dependency ranges. The
+archive carries no `.env` file, no
 tests, no virtualenv, no caches and no data — a release that quietly included a host's environment file would
 be the worst artefact to hand over, so the builder refuses rather than warns. It also omits the research
 workbench `pages/` directory: the public copy has only the inline Explore, Networks and Records views, and
@@ -60,7 +62,9 @@ requested and must be approved for the same public release.
 
 ```bash
 tar -xzf ai26-demo-app-<version>.tar.gz
-cd ai26-demo-app && python -m venv .venv && .venv/bin/pip install -e .
+cd ai26-demo-app && python -m venv .venv
+.venv/bin/python -m pip install --require-hashes -r requirements-lock.txt
+.venv/bin/python -m pip install --no-deps -e .
 cp deploy/ai26-demo.env.example deploy/ai26-demo.env      # fill in; never commit
 # Set LACLAUGPT_VIS_RELEASE_SHA to the source_commit in the application manifest.
 
