@@ -48,13 +48,15 @@ command -v python3 >/dev/null || { echo "python3 is required to read the manifes
 read -r STAMP_DEFAULT FILES <<<"$(python3 - "$BUNDLE/manifest.json" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1], encoding="utf-8"))
-stamp = str(m.get("data_as_of") or m.get("generated_at") or "release")
+stamp = str(m.get("generated_at") or m.get("data_as_of") or "release")
 safe = "".join(c if c.isalnum() or c in "-._" else "-" for c in stamp)[:60] or "release"
 files = " ".join(sorted((m.get("files") or {}).keys()))
 print(safe, files)
 PY
 )"
 STAMP=${STAMP:-$STAMP_DEFAULT}
+[[ "$STAMP" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,59}$ ]] || { echo "invalid release stamp" >&2; exit 2; }
+ROOT=$(realpath -m "$ROOT")
 
 echo "bundle:   $BUNDLE"
 echo "root:     $ROOT"
@@ -68,11 +70,11 @@ from pathlib import Path
 root = Path(sys.argv[1])
 manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
 files = manifest.get("files") or {}
-if not files:
-    raise SystemExit("manifest lists no files")
+if not isinstance(files, dict) or "records.jsonl" not in files or set(files) - {"records.jsonl", "graph.json"}:
+    raise SystemExit("invalid bundle file allowlist")
 for name, expected in files.items():
     path = root / name
-    if not path.is_file():
+    if path.is_symlink() or not path.is_file():
         raise SystemExit(f"missing bundle file: {name}")
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     if digest != expected:
@@ -88,15 +90,34 @@ if [[ "$DRY_RUN" == "1" ]]; then
   exit 0
 fi
 
-PREVIOUS=""
-if [[ -L "$CURRENT" ]]; then PREVIOUS=$(readlink -f "$CURRENT"); fi
-
 # 2. Stage the release beside the live one; never write into `current`.
 mkdir -p "$ROOT/releases"
-rm -rf "$TARGET"
-mkdir -p "$TARGET"
-for name in $FILES; do cp "$BUNDLE/$name" "$TARGET/$name"; done
-cp "$BUNDLE/manifest.json" "$TARGET/manifest.json"
+# Serialize updates per instance and never replace an immutable release.
+exec 9>"$ROOT/.update.lock"
+flock -x 9
+PREVIOUS=""
+if [[ -L "$CURRENT" ]]; then PREVIOUS=$(readlink -f "$CURRENT"); fi
+if [[ -e "$TARGET" || -L "$TARGET" ]]; then
+  echo "release already exists; choose a new stamp" >&2
+  exit 2
+fi
+STAGE=$(mktemp -d "$ROOT/releases/.stage.XXXXXXXX")
+trap 'rm -rf -- "$STAGE"' EXIT
+for name in $FILES; do cp "$BUNDLE/$name" "$STAGE/$name"; done
+cp "$BUNDLE/manifest.json" "$STAGE/manifest.json"
+# Recheck staged bytes to detect changes during copy.
+python3 - "$STAGE" <<'PY_CHECK'
+import hashlib, json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+files = json.loads((root / "manifest.json").read_text())["files"]
+if "records.jsonl" not in files or set(files) - {"records.jsonl", "graph.json"}:
+    raise SystemExit("invalid staged file allowlist")
+for name, expected in files.items():
+    if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
+        raise SystemExit("staged checksum mismatch")
+PY_CHECK
+mv -T "$STAGE" "$TARGET"
 
 # 3. Switch atomically and prove the service is healthy afterwards.
 ln -sfn "$TARGET" "$CURRENT.tmp"
@@ -111,8 +132,7 @@ healthy() {
   return 1
 }
 
-restart
-if healthy; then
+if restart && healthy; then
   echo "updated: $CURRENT -> $TARGET"
   exit 0
 fi
@@ -124,6 +144,8 @@ if [[ -n "$PREVIOUS" && -d "$PREVIOUS" ]]; then
   restart || true
   echo "rolled back to $PREVIOUS" >&2
 else
-  echo "no previous release to roll back to" >&2
+  rm -f "$CURRENT"
+  echo "no previous release to roll back to; removed failed current link" >&2
 fi
 exit 1
+
