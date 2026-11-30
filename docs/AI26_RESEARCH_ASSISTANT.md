@@ -77,3 +77,25 @@ subordinate to Analysis's verdict:
 - both windows and their record counts are printed, so a reader can see the denominators;
 - an unknown verdict or label status, an incomplete window or an unreadable file is reported as
   *unavailable* rather than approximated — a newer Analysis must fail loudly here.
+
+## Surviving a reload (conversation persistence)
+
+The conversation id and request ids live in `st.session_state`, which dies with the browser session:
+close the tab and every submitted question becomes an orphan the researcher can only recover by
+having copied its ids earlier. Set a private file to keep them:
+
+```bash
+LACLAUGPT_VIS_RESEARCH_CONVERSATION_FILE=~/.local/state/laclaugpt-ai26/conversation.json
+```
+
+- **Opt-in and private.** Nothing is written unless the variable is set; the file is created with
+  mode `0600` at creation, and no credential is ever part of the payload.
+- **No second history.** A turn stores the question and the last result *reference* it saw. The
+  answer of record stays in the service; re-attaching asks for status by `request_id`.
+- **A reload re-uses the conversation id**, so follow-up questions continue the same conversation,
+  and unresolved requests from the previous session are listed by `request_id` at start-up.
+- **Corrupt or foreign state is refused, not replaced.** A payload that fails validation (wrong
+  project, malformed id, half a turn) raises `ConversationError`; the UI says the stored
+  conversation was not restored instead of quietly starting a fresh one and hiding the loss.
+- `request_id` is deliberately preserved: a retry that minted a new id would create a second job
+  upstream instead of deduplicating against the original.
