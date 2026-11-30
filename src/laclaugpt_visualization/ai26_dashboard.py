@@ -8,6 +8,7 @@ and never downloads multimodal blobs merely for display.
 from __future__ import annotations
 
 import json
+import os
 import time
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -36,6 +37,19 @@ from laclaugpt_visualization.ai26_research_ux import (
     render_overlap,
     render_record_picker,
     researcher_table,
+)
+from laclaugpt_visualization.ai26_trends import (
+    TrendReportError,
+    load_trend_report,
+)
+from laclaugpt_visualization.ai26_trends import (
+    headline as trend_headline,
+)
+from laclaugpt_visualization.ai26_trends import (
+    provenance_line as trend_provenance,
+)
+from laclaugpt_visualization.ai26_trends import (
+    table_rows as trend_rows,
 )
 from laclaugpt_visualization.canonical_explore import canonical_explore
 from laclaugpt_visualization.config import Settings, get_settings
@@ -1053,6 +1067,35 @@ def _demo_frame(settings: Settings) -> pd.DataFrame | None:
         return None
 
 
+TRENDS_JSON_ENV = "LACLAUGPT_VIS_TRENDS_JSON"
+
+
+def _render_trends_section() -> None:
+    """Render Analysis's published trend payload, if this admin copy was pointed at one (#384).
+
+    The verdict leads and the numbers follow; an unreadable or unknown payload is reported as
+    unavailable rather than approximated. Nothing here queries a store or calls a model.
+    """
+    path = (os.environ.get(TRENDS_JSON_ENV) or "").strip()
+    if not path:
+        return
+    st.subheader("Daily discourse trends")
+    try:
+        report = load_trend_report(path)
+    except TrendReportError as exc:
+        st.warning(f"Trend payload not shown: {exc}")
+        return
+    st.caption(trend_headline(report))
+    st.caption(trend_provenance(report))
+    for warning in report.warnings:
+        st.caption(f"· {warning}")
+    rows = trend_rows(report)
+    if rows:
+        st.dataframe(rows, hide_index=True)
+    else:
+        st.caption("No label rows were published for this window.")
+
+
 def run() -> None:
     settings = get_settings()
     admin_profile = None
@@ -1079,6 +1122,7 @@ def run() -> None:
     render_header()
     if admin_profile is not None:
         st.caption(describe_admin_profile(admin_profile))
+        _render_trends_section()
     st.caption("Live AI26 research dashboard · descriptive observations and source evidence")
     st.warning(CAVEAT)
     settings = get_settings()
