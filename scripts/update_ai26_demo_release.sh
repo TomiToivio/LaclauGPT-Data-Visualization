@@ -90,6 +90,11 @@ if [[ "$DRY_RUN" == "1" ]]; then
   exit 0
 fi
 
+# Independent recipient-side audit of actual bytes, even when the manifest digests match.
+# Reject a re-hashed but privacy-leaking snapshot before creating a release directory.
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+python3 "$SCRIPT_DIR/audit_ai26_demo_snapshot.py" --bundle "$BUNDLE"
+
 # 2. Stage the release beside the live one; never write into `current`.
 mkdir -p "$ROOT/releases"
 # Serialize updates per instance and never replace an immutable release.
