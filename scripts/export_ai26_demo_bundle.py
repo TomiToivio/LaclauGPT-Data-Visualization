@@ -131,6 +131,43 @@ def prune_private(value: Any) -> Any:
     return value
 
 
+# A second, fail-closed check on *emitted* payloads, not just the input allowlist.
+# Graph nodes need structural IDs; record payloads must never include internal identifiers.
+PUBLIC_PRIVATE_RECORD_KEYS = PRIVATE_KEYS | frozenset({
+    "raw_capture", "raw_metadata", "source_native_ids", "media_references",
+    "provenance", "review", "review_state", "evidence", "model_runs",
+    "plugin_results", "credentials", "password", "token", "authorization",
+    "cookie", "endpoint",
+})
+PUBLIC_PRIVATE_GRAPH_KEYS = frozenset({
+    "review_status", "review_state", "provenance_id", "evidence_ids", "evidence_id",
+    "raw_capture", "source_native_ids", "credentials", "password", "token",
+    "authorization", "cookie", "endpoint",
+})
+
+
+def audit_public_payload(value: Any, *, graph: bool = False, location: str = "$") -> None:
+    """Reject private keys at any depth, including arrays, before a public export is written.
+
+    This is a separate defensive gate from the projection. Graphs may retain structural node and
+    edge identifiers required to render the network, but not internal review/evidence IDs.
+    Paths in diagnostics contain only field names, never private values.
+    """
+    forbidden = PUBLIC_PRIVATE_GRAPH_KEYS if graph else PUBLIC_PRIVATE_RECORD_KEYS
+    if isinstance(value, Mapping):
+        for key, child in value.items():
+            if not isinstance(key, str):
+                raise ValueError(f"non-string public field at {location}")
+            if key.casefold() in forbidden:
+                raise ValueError(f"forbidden public field at {location}.{key}")
+            if key == "project_id" and str(child).strip().casefold() != "ai26":
+                raise ValueError(f"non-AI26 project at {location}")
+            audit_public_payload(child, graph=graph, location=f"{location}.{key}")
+    elif isinstance(value, (list, tuple)):
+        for index, child in enumerate(value):
+            audit_public_payload(child, graph=graph, location=f"{location}[{index}]")
+
+
 def _public_object(value: Any) -> Any:
     """Reduce one nested discourse object to its public fields, then prune what is left."""
     if isinstance(value, dict):
@@ -399,7 +436,10 @@ def write_bundle(
         if row is None:
             dropped += 1
             continue
+        audit_public_payload(row)
         kept.append(row)
+    if graph is not None:
+        audit_public_payload(graph, graph=True)
     if not kept:
         raise ValueError("no record survived the public allowlist; refusing to write an empty demo")
 
@@ -495,21 +535,25 @@ def _readme(manifest: Mapping[str, Any]) -> str:
 def _mongo_target_from_env() -> tuple[str, str] | None:
     """Return the AI26 store target, or ``None`` when the environment names neither family.
 
-    Two generations of private configuration name the same database differently: the dashboard
-    reads ``LACLAUGPT_VIS_MONGODB_URI``/``_DATABASE`` (issue #330) while this exporter read
-    ``LACLAUGPT_MONGODB_URI``/``_DATABASE``. Requiring an operator to translate one into the other
-    by hand is how a bundle gets built from the wrong store, so both are accepted; the exporter's
-    own names win when both are set, which keeps existing calls working unchanged.
+    Accept either complete variable family. Refuse partial families and conflicting values;
+    silently choosing a precedence can export a different store while producing valid hashes.
+    Error messages intentionally disclose variable names, not URIs or credentials.
     """
-    uri = os.environ.get("LACLAUGPT_MONGODB_URI") or os.environ.get(
-        "LACLAUGPT_VIS_MONGODB_URI"
-    )
-    database = os.environ.get("LACLAUGPT_MONGODB_DATABASE") or os.environ.get(
-        "LACLAUGPT_VIS_MONGODB_DATABASE"
-    )
-    if not uri or not database:
-        return None
-    return uri, database
+    legacy = (os.environ.get("LACLAUGPT_MONGODB_URI", "").strip(),
+              os.environ.get("LACLAUGPT_MONGODB_DATABASE", "").strip())
+    dashboard = (os.environ.get("LACLAUGPT_VIS_MONGODB_URI", "").strip(),
+                 os.environ.get("LACLAUGPT_VIS_MONGODB_DATABASE", "").strip())
+    if any(legacy) and not all(legacy):
+        raise ValueError("incomplete LACLAUGPT_MONGODB_URI / _DATABASE pair")
+    if any(dashboard) and not all(dashboard):
+        raise ValueError("incomplete LACLAUGPT_VIS_MONGODB_URI / _DATABASE pair")
+    if all(legacy) and all(dashboard) and legacy != dashboard:
+        raise ValueError("conflicting LACLAUGPT and LACLAUGPT_VIS MongoDB targets")
+    if all(legacy):
+        return legacy
+    if all(dashboard):
+        return dashboard
+    return None
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -567,7 +611,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(manifest, indent=2, sort_keys=True))
         return 0
 
-    target = _mongo_target_from_env()
+    try:
+        target = _mongo_target_from_env()
+    except ValueError as exc:
+        parser.error(str(exc))
     if target is None:
         parser.error(
             "LACLAUGPT_MONGODB_URI / _DATABASE are required "
