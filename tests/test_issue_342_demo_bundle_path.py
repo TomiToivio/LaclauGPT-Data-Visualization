@@ -21,8 +21,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from laclaugpt_visualization.ai26_dashboard import _demo_frame  # noqa: E402
-from laclaugpt_visualization.config import Settings  # noqa: E402
+from laclaugpt_visualization.ai26_dashboard import _demo_frame
+from laclaugpt_visualization.config import Settings
 
 _VARIABLES = (
     "LACLAUGPT_VIS_DEMO_BUNDLE",
