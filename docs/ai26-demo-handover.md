@@ -43,12 +43,13 @@ The bundle is AI26 only: EP24 and every other project are refused rather than fi
 allowlist of fields and the canonical source URL and timestamps; raw payloads, provenance internals, review
 state, native ids and media references stay private.
 
-**Platform scope is part of the approved corpus.** The public demo carries every platform present in the AI26
-store: arXiv, Bluesky, Mastodon, OpenAlex, podcast, RSS, web and X (plus `unknown` for legacy rows). There is no
-platform filter in the exporter. A capped `--limit` Mongo export is refused, because it selects records in
-store order and can yield an apparently RSS-only corpus; a public bundle is always uncapped. The manifest's
-`platforms` list is the observed set, not a policy list. A copy with no X or Bluesky rows therefore means the
-source store had none at snapshot time, not that those platforms were excluded.
+**Platform scope is part of the approved corpus.** The default covers all currently identified AI26
+platforms: arXiv, Bluesky, Mastodon, OpenAlex, podcast, Reddit, RSS, web, X and YouTube.
+`--platforms` explicitly names the permitted record platforms; include `unknown` to approve unidentified
+legacy rows. A capped `--limit` Mongo export is refused: a public bundle is always uncapped within
+its approved scope. The manifest records `platforms_requested`, observed `platforms` and
+`dropped_records`; the README repeats the requested scope. Optional graph exports are separately
+requested and must be approved for the same public release.
 
 ## 3. Install one copy
 

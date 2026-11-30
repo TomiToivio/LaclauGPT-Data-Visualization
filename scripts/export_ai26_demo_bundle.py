@@ -47,6 +47,14 @@ ALLOWED_SOURCE = (
     "title",
 )
 ALLOWED_CONTENT = ("title", "text", "language")
+
+#: Platforms a public bundle may carry out of the box. ``unknown`` is deliberately absent: a record whose
+#: platform could not be identified at capture is not a record the study has decided to publish, and a demo
+#: bundle that silently includes those quietly widens the approved scope.
+DEFAULT_PLATFORMS = (
+    "arxiv", "bluesky", "mastodon", "openalex", "podcast", "reddit", "rss", "web", "x", "youtube",
+)
+BUNDLE_PLATFORM_DEFAULT = DEFAULT_PLATFORMS
 ALLOWED_ANALYSIS = (
     "summary",
     "topics",
@@ -117,11 +125,7 @@ def prune_private(value: Any) -> Any:
     without them the view has nothing to show.
     """
     if isinstance(value, dict):
-        return {
-            key: prune_private(item)
-            for key, item in value.items()
-            if key not in PRIVATE_KEYS
-        }
+        return {key: prune_private(item) for key, item in value.items() if key not in PRIVATE_KEYS}
     if isinstance(value, list):
         return [prune_private(item) for item in value]
     return value
@@ -130,7 +134,9 @@ def prune_private(value: Any) -> Any:
 def _public_object(value: Any) -> Any:
     """Reduce one nested discourse object to its public fields, then prune what is left."""
     if isinstance(value, dict):
-        kept = {key: value[key] for key in ALLOWED_OBJECT if value.get(key) not in (None, "", [], {})}
+        kept = {
+            key: value[key] for key in ALLOWED_OBJECT if value.get(key) not in (None, "", [], {})
+        }
         return prune_private(kept)
     if isinstance(value, list):
         return [_public_object(item) for item in value]
@@ -143,7 +149,10 @@ def _pick(source: Mapping[str, Any], keys: Sequence[str]) -> dict[str, Any]:
 
 
 def public_record(
-    document: Mapping[str, Any], *, require_text: bool = True
+    document: Mapping[str, Any],
+    *,
+    require_text: bool = True,
+    platforms: Sequence[str] | None = None,
 ) -> dict[str, Any] | None:
     """Reduce one stored record to the public demo shape, or drop it.
 
@@ -163,6 +172,12 @@ def public_record(
     source = source if isinstance(source, Mapping) else {}
     content = content if isinstance(content, Mapping) else {}
     analysis = analysis if isinstance(analysis, Mapping) else {}
+    if platforms is not None:
+        # A record with no platform is named "unknown" rather than "": that is what the manifest reports,
+        # and it is the name an operator has to write explicitly to publish such a record.
+        platform = str(source.get("platform") or "").strip().casefold() or "unknown"
+        if platform not in {item.casefold() for item in platforms}:
+            return None
     source_out = _pick(source, ALLOWED_SOURCE)
     # The canonical record keeps the arena at the top level, while the view frame expects it on
     # source. Do not drop a whole arena from the public bundle because of that shape difference.
@@ -183,8 +198,7 @@ def public_record(
         # Nested objects are reduced one by one: the allowlist chooses which analysis sections are
         # public, and ``_public_object`` decides what inside them is.
         "analysis": {
-            key: _public_object(value)
-            for key, value in _pick(analysis, ALLOWED_ANALYSIS).items()
+            key: _public_object(value) for key, value in _pick(analysis, ALLOWED_ANALYSIS).items()
         },
     }
     if require_text and not out["content"].get("text") and not out["content"].get("title"):
@@ -372,6 +386,7 @@ def write_bundle(
     source_label: str = "synthetic",
     include_empty: bool = False,
     analysis_rows: int = 0,
+    platforms: Sequence[str] | None = None,
     bounded_limit: int = 0,
 ) -> dict[str, Any]:
     """Write ``records.jsonl``, optional ``graph.json``, ``manifest.json`` and ``README.md``."""
@@ -380,7 +395,7 @@ def write_bundle(
     kept: list[dict[str, Any]] = []
     dropped = 0
     for document in records:
-        row = public_record(document, require_text=not include_empty)
+        row = public_record(document, require_text=not include_empty, platforms=platforms)
         if row is None:
             dropped += 1
             continue
@@ -402,9 +417,7 @@ def write_bundle(
         files["graph.json"] = _sha256(graph_path)
 
     parsed_stamps = [
-        stamp
-        for row in kept
-        if (stamp := _timestamp(row["source"].get("created_at"))) is not None
+        stamp for row in kept if (stamp := _timestamp(row["source"].get("created_at"))) is not None
     ]
     now = datetime.now(UTC)
     recent = [stamp for stamp in parsed_stamps if stamp <= now + timedelta(days=1)]
@@ -421,6 +434,7 @@ def write_bundle(
         "analysis_results": int(analysis_rows),
         "dropped_records": dropped,
         "platforms": sorted({str(row["source"].get("platform") or "unknown") for row in kept}),
+        "platforms_requested": sorted(platforms) if platforms is not None else "all declared",
         "arenas": sorted({str(row["source"].get("arena") or "unknown") for row in kept}),
         # #360: a capped bundle is a test artifact, and the manifest says so. Without this, "platforms:
         # [rss]" reads as a policy decision about what the study may publish rather than as the shape of
@@ -428,9 +442,11 @@ def write_bundle(
         "bounded_limit": int(bounded_limit) if bounded_limit else None,
         "is_full_corpus": not bounded_limit,
         "platform_policy": (
-            "All AI26 platforms present in the store are in scope for the public demo. The exporter "
-            "excludes none of them; a bundle that contains only one platform is a bounded test artifact, "
-            "not a publication decision."
+            "All AI26 platforms present in the store are in scope for the public demo. "
+            "The exporter excludes none of them; a bounded bundle is a test artifact."
+            if platforms is None else
+            "Only explicitly approved record platforms are in scope. A bounded bundle is a test artifact."
+
         ),
         "files": files,
     }
@@ -441,6 +457,13 @@ def write_bundle(
     return manifest
 
 
+def _scope_text(scope: Any) -> str:
+    """How the recorded platform scope reads to a person reading the bundle."""
+    if scope in (None, "", "all declared"):
+        return "every platform present in the source store"
+    return ", ".join(str(item) for item in scope)
+
+
 def _readme(manifest: Mapping[str, Any]) -> str:
     return (
         "# AI26 dashboard demo bundle\n\n"
@@ -449,10 +472,7 @@ def _readme(manifest: Mapping[str, Any]) -> str:
         f"- data as of: {manifest['data_as_of'] or 'not recorded'}\n"
         f"- generated: {manifest['generated_at']} from code revision {manifest['code_revision']}\n"
         f"- platforms: {', '.join(manifest['platforms'])}\n"
-        "- platform scope: every AI26 platform in the approved corpus - including X, Bluesky,\n"
-        "  Mastodon, arXiv, OpenAlex, podcast, RSS and web - with no platform filter. A copy with\n"
-        "  no X/Bluesky rows is reading a bundle made from a store that had none, not a platform\n"
-        "  policy; the manifest's platform list is the observed truth.\n"
+        f"- platform scope requested: {_scope_text(manifest.get('platforms_requested'))}\n"
         f"- arenas: {', '.join(manifest['arenas'])}\n\n"
         "Run a copy of the dashboard against this directory with:\n\n"
         "```bash\n"
@@ -466,11 +486,9 @@ def _readme(manifest: Mapping[str, Any]) -> str:
         "capture payloads, provenance internals, review state, native ids, credentials, endpoints or\n"
         "media references. Verify a copy against `manifest.json` (sha256 per file) before serving it.\n\n"
         "## Scope of the platform list\n\n"
-        "All AI26 platforms present in the store are in scope; the exporter excludes none of them.\n"
-        "If the list above names a single platform, check `manifest.json`: a bundle with\n"
-        "`is_full_corpus: false` was produced with `--limit` and is a **test artifact**, not the\n"
-        "publication scope (#360). An empty platform in a full bundle means the store had no such\n"
-        "records at the data-as-of time, which is a fact about the corpus, not about this export.\n"
+        f"{manifest['platform_policy']}\n"
+        "A bundle with `is_full_corpus: false` is a **test artifact**, not the publication scope.\n"
+        "Check the requested scope against the observed platforms before comparing bundles.\n"
     )
 
 
@@ -490,6 +508,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=0,
         help="test-only cap; a public AI26 export must be uncapped (0)",
     )
+    parser.add_argument(
+        "--platforms",
+        default=",".join(DEFAULT_PLATFORMS),
+        help=(
+            "comma-separated platforms the bundle may carry (default: "
+            + ",".join(DEFAULT_PLATFORMS)
+            + "). Name 'unknown' explicitly to include unidentified records."
+        ),
+    )
     parser.add_argument("--graph", help="AnalyticalGraph JSON to include (optional)")
     parser.add_argument(
         "--graph-from-mongo",
@@ -506,12 +533,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.from_mongo and args.limit:
         parser.error(
             "--limit is not allowed for a public AI26 snapshot: a capped export can select one "
-            "platform only. Omit it to export every platform."
+            "platform only. Omit it to export the full approved scope."
         )
     if args.graph and args.graph_from_mongo:
         parser.error("choose --graph or --graph-from-mongo, not both")
+    scope = tuple(item.strip().casefold() for item in args.platforms.split(",") if item.strip())
+    if not scope:
+        parser.error("--platforms may not be empty; name at least one platform")
     if not args.from_mongo:
-        manifest = write_bundle(_synthetic(), args.output, as_of=args.as_of or "synthetic")
+        manifest = write_bundle(
+            _synthetic(), args.output, as_of=args.as_of or "synthetic", platforms=scope
+        )
         print(json.dumps(manifest, indent=2, sort_keys=True))
         return 0
 
@@ -613,6 +645,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             source_label="approved AI26 export",
             include_empty=True,
             analysis_rows=analysis_count,
+            platforms=scope,
             bounded_limit=int(args.limit or 0),
         )
     print(json.dumps(manifest, indent=2, sort_keys=True))
