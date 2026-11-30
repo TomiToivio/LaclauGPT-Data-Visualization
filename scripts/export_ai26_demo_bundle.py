@@ -236,6 +236,12 @@ def public_graph(graph: Mapping[str, Any]) -> dict[str, Any]:
 FORBIDDEN_ANYWHERE = frozenset(
     {
         "raw_capture",
+        "ai26_attachment_archive",
+        "ai26_archive_checked_at",
+        "object_ref",
+        "file_references",
+        "media_references",
+        "attachment_id",
         "provenance",
         "provenance_id",
         "review",

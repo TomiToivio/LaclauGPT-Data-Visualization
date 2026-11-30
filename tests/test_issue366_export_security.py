@@ -76,3 +76,25 @@ def test_received_snapshot_rejects_resigned_private_payload(tmp_path):
     assert subprocess.run(cmd, check=False).returncode != 0
     cmd[-1] = hashlib.sha256(manifest_file.read_bytes()).hexdigest()
     assert subprocess.run(cmd, check=False).returncode != 0
+
+
+def test_archive_metadata_never_exported(tmp_path):
+    import json
+
+    from scripts.export_ai26_demo_bundle import audit_public_payload
+
+    rows = _synthetic()
+    marker = "private-archive-sentinel"
+    archive = {"attachment_id": marker, "object_ref": "s3://private/" + marker,
+               "analysis_state": "deferred"}
+    rows[0].setdefault("source", {}).setdefault("raw_metadata", {})[
+        "ai26_attachment_archive"] = {"hash": archive}
+    rows[0].setdefault("content", {})["file_references"] = [archive]
+    rows[0]["content"]["media_references"] = [archive]
+    write_bundle(rows, tmp_path)
+    for path in tmp_path.rglob("*.json*"):
+        assert marker not in path.read_text()
+    for graph in (False, True):
+        with pytest.raises(ValueError, match="forbidden public field"):
+            audit_public_payload({"nested": {"ai26_attachment_archive": archive}}, graph=graph)
+    assert marker not in json.dumps(public_record(rows[0]))
