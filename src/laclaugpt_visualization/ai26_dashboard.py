@@ -20,6 +20,14 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from laclaugpt_visualization.admin_profile import (
+    AdminProfileError,
+    is_admin_mode,
+    validate_admin_profile,
+)
+from laclaugpt_visualization.admin_profile import (
+    describe as describe_admin_profile,
+)
 from laclaugpt_visualization.ai26_research_ux import (
     chart_style,
     render_corpus_charts,
@@ -32,6 +40,7 @@ from laclaugpt_visualization.ai26_research_ux import (
 from laclaugpt_visualization.canonical_explore import canonical_explore
 from laclaugpt_visualization.config import Settings, get_settings
 from laclaugpt_visualization.data import filter_frame, load_frame, normalize_frame
+from laclaugpt_visualization.demo_auth import auth_config_path, configured_password
 from laclaugpt_visualization.distributed import ProjectNamespace
 from laclaugpt_visualization.integrations.hermes import (
     clear_derived_cache,
@@ -1046,12 +1055,30 @@ def _demo_frame(settings: Settings) -> pd.DataFrame | None:
 
 def run() -> None:
     settings = get_settings()
+    admin_profile = None
+    if is_admin_mode():
+        # Issue #385: the private admin profile is loopback-only, authenticated, and never the
+        # public demo. Every check runs before a page is rendered or a corpus is read.
+        try:
+            admin_profile = validate_admin_profile(
+                host=settings.server_host,
+                port=settings.server_port,
+                demo_mode=settings.demo_mode,
+                password_configured=bool(configured_password()),
+                auth_config_configured=auth_config_path() is not None,
+            )
+        except AdminProfileError as exc:
+            st.set_page_config(page_title="LaclauGPT AI26 Admin", layout="wide")
+            st.error(str(exc))
+            st.stop()
     if settings.demo_mode:
         # Issue #342: a copied public demo renders the approved bundle and nothing else. The
         # research deployment below is untouched because demo mode defaults to off.
         return run_demo(settings)
     st.set_page_config(page_title="LaclauGPT AI26 Research Dashboard", layout="wide")
     render_header()
+    if admin_profile is not None:
+        st.caption(describe_admin_profile(admin_profile))
     st.caption("Live AI26 research dashboard · descriptive observations and source evidence")
     st.warning(CAVEAT)
     settings = get_settings()
