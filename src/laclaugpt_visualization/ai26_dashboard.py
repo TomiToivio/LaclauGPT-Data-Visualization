@@ -1132,15 +1132,21 @@ def run() -> None:
         lambda: _hermes(settings, filtered),
         lambda: _diagnostics(settings, snapshot, filtered),
     )
-    # Issue #384: only the private path can opt in; the view independently
-    # requires an authenticated OIDC researcher before contacting the service.
-    import os
+    # Issue #384/#385: a private surface is decided by policy, not by a bare environment lookup — the
+    # renderer independently requires an authenticated researcher, and surface_policy refuses every
+    # private surface outright when this process is the public demo.
+    from laclaugpt_visualization import surface_policy
 
-    if os.environ.get("LACLAUGPT_VIS_RESEARCH_ASSISTANT_ENABLED") == "1":
+    surfaces = surface_policy.resolve_surfaces(
+        demo_mode=settings.demo_mode, admin_profile_validated=admin_profile is not None
+    )
+    if surfaces.allows("research_chat"):
         from laclaugpt_visualization.research_assistant_ui import render_research_assistant
 
         tab_names.append("Cyborg Theorist")
         renderers += (lambda: render_research_assistant(st, settings, filters),)
+    if surfaces.refused:
+        st.sidebar.caption(surface_policy.describe(surfaces))
     tabs = st.tabs(tab_names)
     for tab, renderer in zip(tabs, renderers, strict=True):
         with tab:

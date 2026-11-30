@@ -47,3 +47,19 @@ operator can see the profile they actually got.
 - [`AI26_RESEARCH_ASSISTANT.md`](AI26_RESEARCH_ASSISTANT.md) — the chat client this profile will host.
 - [`AI26_DASHBOARD_HANDOVER.md`](AI26_DASHBOARD_HANDOVER.md) — the public demo's boundary, which this
   profile must never breach.
+
+## Private surfaces are decided by policy, not by a flag
+
+`surface_policy.resolve_surfaces(demo_mode=…, admin_profile_validated=…)` answers the next question after
+the profile itself: may *this* page render the research chat, the admin controls, the field reports, the
+logs, the internal identifiers? The dashboard now asks it instead of testing
+`LACLAUGPT_VIS_RESEARCH_ASSISTANT_ENABLED` inline, so:
+
+- **the public demo renders none of them**, whatever the environment says — a copied demo with a stray
+  `LACLAUGPT_VIS_*` variable is a leak, not a configuration;
+- **admin controls need the validated profile**, not just the mode flag: `admin_profile_validated` is the
+  result of `validate_admin_profile`, so a process that merely claims admin mode unlocks nothing;
+- every other surface needs its own explicit opt-in, and a refusal carries the reason that will be shown.
+
+Tests: `tests/test_issue_385_surface_policy.py` (demo + every flag set renders nothing, research profile
+gets only its own opt-ins, admin controls need both signals, false-looking flag values do not count).
