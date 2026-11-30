@@ -1,4 +1,5 @@
 """Optional human-facing Redis control plane. Redis is never durable research memory."""
+
 from __future__ import annotations
 
 import difflib
@@ -17,8 +18,12 @@ from laclaugpt_visualization.control_plane import (
     secret_paths,
 )
 from laclaugpt_visualization.demo_auth import require_login
+from laclaugpt_visualization.demo_guard import require_research_surface
 from laclaugpt_visualization.task_status import task_status_rows
 from laclaugpt_visualization.worker_status import RedisOperationalStatus
+
+# Issue #342: a public demo copy must not serve a research workbench page.
+require_research_surface()
 
 st.set_page_config(page_title="LaclauGPT Control Plane", layout="wide")
 # Security gate (#263): the multipage nav reaches every script directly, so each page gates itself before it
@@ -154,7 +159,9 @@ with config_tab:
             raise TypeError("top-level configuration must be an object")
         secrets = secret_paths(parsed)
         if secrets:
-            raise ValueError("secret-like fields are not allowed in shared config: " + ", ".join(secrets))
+            raise ValueError(
+                "secret-like fields are not allowed in shared config: " + ", ".join(secrets)
+            )
         proposed = parsed
         before = json.dumps(current_payload, indent=2, sort_keys=True).splitlines()
         after = json.dumps(proposed, indent=2, sort_keys=True).splitlines()
@@ -171,7 +178,9 @@ with config_tab:
 
     can_publish = "config.publish" in permissions
     confirm = st.checkbox("I confirm publishing this project-wide configuration revision")
-    if st.button("Publish revision", disabled=not (can_publish and confirm and proposed is not None)):
+    if st.button(
+        "Publish revision", disabled=not (can_publish and confirm and proposed is not None)
+    ):
         try:
             published = control.publish_config(
                 proposed or {},

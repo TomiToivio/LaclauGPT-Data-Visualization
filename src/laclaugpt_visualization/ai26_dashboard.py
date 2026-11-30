@@ -683,17 +683,6 @@ def _networks(
         finally:
             if client is not None:
                 client.close()
-    uploaded = st.file_uploader(
-        "Optional private Analysis AnalyticalGraph JSON export", type=["json"]
-    )
-    if uploaded is not None:
-        try:
-            artifact = json.loads(uploaded.getvalue())
-            if not isinstance(artifact, Mapping):
-                raise TypeError("Expected a JSON object.")
-        except (ValueError, TypeError) as exc:
-            st.warning(f"Cannot open graph: {type(exc).__name__}.")
-            artifact = None
     if artifact is None:
         st.info(
             "No validated upstream graph available. Showing explicit DA relations only; no DNA/SNA inferred."

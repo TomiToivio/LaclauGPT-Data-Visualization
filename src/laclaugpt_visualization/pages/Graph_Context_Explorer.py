@@ -1,4 +1,5 @@
 """Streamlit Graph + Context Explorer backed by the storage-neutral query contract."""
+
 from __future__ import annotations
 
 import json
@@ -12,6 +13,7 @@ import streamlit as st
 
 from laclaugpt_visualization.config import get_settings
 from laclaugpt_visualization.demo_auth import require_login
+from laclaugpt_visualization.demo_guard import require_research_surface
 from laclaugpt_visualization.query_backends import (
     BackendUnavailable,
     ContextRequest,
@@ -19,6 +21,9 @@ from laclaugpt_visualization.query_backends import (
     resolve_query_backend,
 )
 from laclaugpt_visualization.storage import load_local_frame
+
+# Issue #342: a public demo copy must not serve a research workbench page.
+require_research_surface()
 
 st.set_page_config(page_title="LaclauGPT Graph + Context Explorer", layout="wide")
 # Security gate (#263): the multipage nav reaches every script directly, so each page gates itself before it
@@ -176,8 +181,7 @@ def _graph_figure(payload: dict[str, Any]) -> go.Figure:
             y=[positions[str(node.get("id"))][1] for node in nodes],
             mode="markers",
             text=[
-                f"{node.get('type', '')}: {node.get('label', node.get('id', ''))}"
-                for node in nodes
+                f"{node.get('type', '')}: {node.get('label', node.get('id', ''))}" for node in nodes
             ],
             customdata=[str(node.get("id", "")) for node in nodes],
             hovertemplate="%{text}<extra></extra>",
@@ -207,7 +211,9 @@ else:
     metric_columns[2].metric("Backend", graph_product.metadata.get("backend", backend.name))
     metric_columns[3].metric("Bounded", "yes" if graph.get("bounded") else "no")
     if graph.get("truncated"):
-        st.info("This subgraph reached a configured safety limit. Narrow the filters to inspect more detail.")
+        st.info(
+            "This subgraph reached a configured safety limit. Narrow the filters to inspect more detail."
+        )
     if nodes:
         st.plotly_chart(_graph_figure(graph), use_container_width=True, config={"scrollZoom": True})
         node_ids = [str(node.get("id")) for node in nodes]
@@ -229,7 +235,13 @@ else:
                 evidence_rows = catalog[catalog["source_url"].isin(source_urls)]
                 visible = [
                     column
-                    for column in ("source_url", "summary", "source_author", "source_platform", "review_status")
+                    for column in (
+                        "source_url",
+                        "summary",
+                        "source_author",
+                        "source_platform",
+                        "review_status",
+                    )
                     if column in evidence_rows
                 ]
                 if visible:
