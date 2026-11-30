@@ -83,17 +83,17 @@ print(f"verified {len(files)} file(s), {manifest.get('records', '?')} record(s),
       f"data_as_of={manifest.get('data_as_of', '?')}, code_revision={manifest.get('code_revision', '?')}")
 PY
 
+# Independent recipient-side audit of actual bytes, even when the manifest digests match.
+# Reject a re-hashed but privacy-leaking snapshot before creating a release directory.
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+python3 "$SCRIPT_DIR/audit_ai26_demo_snapshot.py" --bundle "$BUNDLE"
+
 TARGET="$ROOT/releases/$STAMP"
 CURRENT="$ROOT/current"
 if [[ "$DRY_RUN" == "1" ]]; then
   echo "dry run: would write $TARGET, point $CURRENT at it, restart $SERVICE, check $HEALTH_URL"
   exit 0
 fi
-
-# Independent recipient-side audit of actual bytes, even when the manifest digests match.
-# Reject a re-hashed but privacy-leaking snapshot before creating a release directory.
-SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-python3 "$SCRIPT_DIR/audit_ai26_demo_snapshot.py" --bundle "$BUNDLE"
 
 # 2. Stage the release beside the live one; never write into `current`.
 mkdir -p "$ROOT/releases"
