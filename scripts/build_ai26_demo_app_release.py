@@ -171,9 +171,14 @@ def build(out_dir: Path, *, version: str | None = None, reproducible: bool = Tru
             note.mtime = epoch
             note.mode = 0o644
             archive.addfile(note, io.BytesIO(release_note))
-        files.append(
-            {"path": "RELEASE.json", "bytes": len(release_note), "sha256": _sha256(release_note)}
-        )
+            # One manifest entry per archived member, so the listing and the count agree.
+            files.append(
+                {
+                    "path": member_name.split("ai26-demo-app/", 1)[-1],
+                    "bytes": len(release_note),
+                    "sha256": _sha256(release_note),
+                }
+            )
 
     archive_bytes = archive_path.read_bytes()
     archive_sha = _sha256(archive_bytes)
