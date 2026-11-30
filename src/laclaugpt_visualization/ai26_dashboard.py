@@ -48,6 +48,52 @@ FRESHNESS_WARNING_HOURS = 6
 #: Views a public copy may render (issue #342). Everything else reads a private service, writes
 #: review state, or exposes host configuration, so a demo copy does not build those tabs at all.
 DEMO_TABS = ("Explore", "Networks", "Records")
+
+#: Columns a public demo may render. The demo reads the same store as the research deployment, so
+#: the surface is narrowed by projection rather than by trusting each view to be careful: review
+#: state, provenance events, raw-capture references, internal identifiers and diagnostic fields
+#: are dropped before any view sees the frame (issue #342 owner decision).
+PUBLIC_FIELDS = (
+    "source_url",
+    "content_title",
+    "source_author",
+    "source_platform",
+    "source_timestamp",
+    "source_language",
+    "source_country",
+    "arena",
+    "source_text",
+    "caption",
+    "summary",
+    "human_readable_summary",
+    "translated_text",
+    "transcript",
+    "ocr",
+    "formations",
+    "signifiers",
+    "nodal_points",
+    "topics",
+    "entities",
+    "imaginaries",
+    "discourses",
+    "us",
+    "them",
+    "frontier",
+    "affects",
+    "uncertainties",
+    "analysis_status",
+)
+
+
+def public_demo_frame(frame: pd.DataFrame) -> pd.DataFrame:
+    """Project a frame onto the public demo allowlist.
+
+    Everything absent from ``PUBLIC_FIELDS`` is private by default: a field added to the research
+    frame later stays invisible to a visitor until someone deliberately publishes it. Views guard
+    on ``field in frame``, so a dropped column removes its widget instead of rendering an empty one.
+    """
+    keep = [field for field in PUBLIC_FIELDS if field in frame]
+    return frame[keep].copy()
 MUTABLE_VISUALIZATION_SETTINGS = frozenset(
     {
         "refresh_seconds",
@@ -971,6 +1017,7 @@ def run_demo(settings: Settings) -> None:
             f"Demo data: {len(frame)} records · data as of {settings.demo_as_of or 'not recorded'} · "
             "DNA and SNA are experimental Phase 2 products"
         )
+    frame = public_demo_frame(frame)
     frame.attrs["public_demo"] = True
     filtered, _filters = _sidebar(frame)
     filtered.attrs["public_demo"] = True
