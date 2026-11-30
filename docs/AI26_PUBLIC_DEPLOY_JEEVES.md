@@ -11,16 +11,20 @@ that were found by running the pipeline rather than reading it.**
 
 ## 1. Artefacts built for this handover
 
-Built from `main` at `1b23c6e9545a26ed5c46418c5b68fe46ee9713a9` on 2026-11-30, on Laskin, with the
-repository's own builder:
+**Refreshed 2026-11-30 18:28 EET** against the current `main`. The earlier package (built from `1b23c6e9`)
+is recorded below it as superseded, because an operator holding the older tarball must be able to tell that
+it is older rather than different.
+
+Built from `main` at `f400eb1a2ee5c737449ab7fb589ada8ab796b054`, on Laskin, with the repository's own
+builder:
 
 | field | value |
 | --- | --- |
-| release | `ai26-demo-app-20261130T165814Z-1b23c6e9.tar.gz` |
-| archive sha256 | `7c4eca3a5060333db0d8da4c27b58aa8d450fcf2425add703577ef398fc6fcb6` |
-| size | 668,237 bytes |
+| release | `ai26-demo-app-20261130T182815Z-f400eb1a.tar.gz` |
+| archive sha256 | `e925b595e9b28a9cb4ac31f45ca709f6c285e260294012801de8ac7976340434` |
+| size | 668,579 bytes |
 | members | 119 files |
-| source commit | `1b23c6e9` (recorded in the manifest, not inferred) |
+| source commit | `f400eb1a` (recorded in the manifest, not inferred) |
 | built with / requires | Python `3.11.14` / `>=3.11`, platform `linux-x86_64` |
 | dashboard schema | `ai26-dashboard-v1` |
 | declared absent | credentials, private data, `.env` files, tests, virtualenvs |
@@ -28,12 +32,27 @@ repository's own builder:
 Verified twice, by two different mechanisms:
 
 ```
-$ sha256sum -c ai26-demo-app-20261130T165814Z-1b23c6e9.tar.gz.sha256
-ai26-demo-app-20261130T165814Z-1b23c6e9.tar.gz: OK
+$ sha256sum -c ai26-demo-app-20261130T182815Z-f400eb1a.tar.gz.sha256
+ai26-demo-app-20261130T182815Z-f400eb1a.tar.gz: OK
 
 $ python scripts/build_ai26_demo_app_release.py --check <archive>
-{ "ok": true, "archive": "ai26-demo-app-20261130T165814Z-1b23c6e9.tar.gz" }
+{ "ok": true, "archive": "ai26-demo-app-20261130T182815Z-f400eb1a.tar.gz" }
 ```
+
+**Superseded package** (still valid, still verifiable, but not current):
+
+```
+ai26-demo-app-20261130T165814Z-1b23c6e9.tar.gz
+sha256 7c4eca3a5060333db0d8da4c27b58aa8d450fcf2425add703577ef398fc6fcb6
+668,237 bytes · 119 files · source commit 1b23c6e9
+```
+
+**What changed between the two builds.** Only one functional change touched the deployable surface: the
+installer gained `--python` / `PYTHON_BIN`, because on a host whose `python3` is older than the release
+runtime the verification step died on an import before it could say anything about the bundle (§3). The other
+ten commits on `main` are documentation and the retirement of the numbered publication phases, which change
+file contents inside the archive but not its behaviour. Nothing in the dashboard, the export path or the
+promotion logic changed.
 
 **The digest above is not an authenticated channel.** Jeeves must receive the release digest through a
 channel independent of the artefact (a signed message, a call, a commit — anything that does not travel
@@ -51,6 +70,8 @@ evidence that a deployment gate is met.
 | Received-bundle verification before promotion | **evidenced** | `scripts/verify_ai26_demo_snapshot.py --manifest-sha256`, `scripts/audit_ai26_demo_snapshot.py`, and the updater's stage → verify → health-check → atomic switch |
 | Promotion, rollback, interrupted transfer | **evidenced by tests** | `tests/test_issue342_promotion_and_isolation.py` (real dirs, stub service manager, flipping health endpoint) |
 | Public-display policy (GDPR, source terms, lawful basis, minimisation, retention, permitted fields) | **NOT evidenced** | requires **Tomi's explicit sign-off**; nothing in the repository can supply it |
+| Archived media cannot reach the public snapshot | **evidenced by test** | `tests/test_issue_539_public_snapshot_exclusion.py` — the AI26 attachment archive (9 objects verified in Allas, #383) is metadata-only for the snapshot; the bundle audit rejects media references. 19 privacy/snapshot/surface tests pass on `f400eb1a` |
+| Admin surfaces cannot appear in a public copy | **evidenced in code** | admin profile is opt-in and loopback-only (`admin_profile.py`), the trends view returns before rendering in demo mode, conversation persistence writes only when `LACLAUGPT_VIS_RESEARCH_CONVERSATION_FILE` is set, and the app release omits `pages/` |
 | Production snapshot of the full AI26 corpus | **NOT built here** | built by the Laskin operator and transferred to Jeeves; this dossier deliberately contains none |
 | Load behaviour (≈96 s earlier live) | **NOT re-measured** | Jeeves' prewarm/limit/latency work; do not assume the earlier figure is acceptable |
 
@@ -88,6 +109,24 @@ indistinguishable from a corrupt artefact, which is the worst possible false neg
 3. Confirmation of the **served revision** and of the merged safeguards applicable at that moment
    (the code moves; re-check rather than trusting this table's date).
 4. The secure transfer method; the bundle is data, not code, and carries no credentials either.
+
+## 4b. What to re-verify on the day, because it decays
+
+This dossier is a snapshot. Before promoting, re-run these three commands and compare with the table above;
+if any differ, take the newer value and say so in the acceptance report rather than reconciling them by
+memory.
+
+```bash
+git fetch origin && git rev-parse HEAD            # must equal the commit in the release manifest
+python scripts/build_ai26_demo_app_release.py --check <archive>
+pytest -q tests/test_issue_539_public_snapshot_exclusion.py tests/test_ai26_public_demo_controls.py
+```
+
+The last line is the one that matters most now: the AI26 attachment archive is live (9 objects in Allas at
+the time of writing), and the only thing preventing archived media from appearing in a public snapshot is
+the audit that test pins.
+
+---
 
 ## 5. Stop conditions — do not promote if any holds
 
