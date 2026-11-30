@@ -116,6 +116,36 @@ ALLOWED_OBJECT = (
 )
 
 
+# Issue #366 (B1): the public bundle may read exactly these collections, each one scoped to
+# project_id=ai26. Every read in this file goes through `collection()` below, and a name outside the
+# allowlist is refused instead of silently exporting from whatever table a future edit names --
+# the same database also holds ep2024, ep24_dataframe, brazil26 and every EP24 reprocess table.
+AI26_COLLECTIONS = {
+    "graph_meta": "kg_meta",
+    "graph_nodes": "kg_nodes",
+    "graph_edges": "kg_edges",
+    "records": "ai26__records",
+    "analyses": "ai26__analysis_results",
+}
+
+
+def collection(db: Any, role: str, *, override: str | None = None) -> Any:
+    """The only way this exporter may name a collection.
+
+    `override` exists for tests and for a future rename, and it is validated against the same
+    allowlist: an operator cannot aim the exporter at another project's data by passing a flag.
+    """
+    if role not in AI26_COLLECTIONS:
+        raise SystemExit(f"refusing to export: unknown collection role {role!r}")
+    name = override or AI26_COLLECTIONS[role]
+    if name not in set(AI26_COLLECTIONS.values()):
+        raise SystemExit(
+            f"refusing to export from {name!r}: not an AI26 collection "
+            f"(allowed: {', '.join(sorted(AI26_COLLECTIONS.values()))})"
+        )
+    return db[name]
+
+
 def prune_private(value: Any) -> Any:
     """Recursively drop internal identifiers, review state and evidence links from a nested value.
 
@@ -582,11 +612,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.graph:
             graph = json.loads(Path(args.graph).read_text(encoding="utf-8"))
         elif args.graph_from_mongo:
-            meta = db["kg_meta"].find_one({"project_id": "ai26"}, {"_id": 0})
+            meta = collection(db, "graph_meta").find_one({"project_id": "ai26"}, {"_id": 0})
             if meta is None:
                 parser.error("AI26 kg_meta is missing; cannot export the graph")
-            nodes = list(db["kg_nodes"].find({"project_id": "ai26"}, {"_id": 0}))
-            edges = list(db["kg_edges"].find({"project_id": "ai26"}, {"_id": 0}))
+            nodes = list(collection(db, "graph_nodes").find({"project_id": "ai26"}, {"_id": 0}))
+            edges = list(collection(db, "graph_edges").find({"project_id": "ai26"}, {"_id": 0}))
             graph = {**meta, "nodes": nodes, "edges": edges}
 
         query = {"project_id": "ai26"}
@@ -601,7 +631,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "human_readable": 0,
             "legacy": 0,
         }
-        records_cursor = db["ai26__records"].find(query, projection)
+        records_cursor = collection(db, "records").find(query, projection)
         if args.limit and args.limit > 0:
             # A bounded export is a test aid, and a test aid must still look like the corpus (#360).
             # A contiguous window is not good enough: sorting by `source_url` puts every `did:plc:` handle
@@ -609,20 +639,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             # per platform present, then take a round-robin sample across them.
             cap = int(args.limit)
             present = sorted(
-                {str(p or "") for p in db["ai26__records"].distinct("source.platform", query)}
+                {str(p or "") for p in collection(db, "records").distinct("source.platform", query)}
             )
             per_platform = max(cap // max(len(present), 1) + 1, 1)
             window: list[Mapping[str, Any]] = []
             for platform in present:
                 platform_query = {**query, "source.platform": platform} if platform else query
                 window.extend(
-                    db["ai26__records"]
+                    collection(db, "records")
                     .find(platform_query, projection)
                     .sort("source_url", 1)
                     .limit(per_platform)
                 )
             records_cursor = balanced_selection(window, cap)
-        analyses_cursor = db["ai26__analysis_results"].find(
+        analyses_cursor = collection(db, "analyses").find(
             query, {"_id": 0, "result": 1, "source_url": 1}
         )
         if args.limit and args.limit > 0:
