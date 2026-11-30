@@ -1,5 +1,7 @@
 # AI26 dashboard handover: a copy Jeeves can run (issue #342)
 
+> **Public deployment HOLD (#366):** use an approved, checksummed **AI26-only snapshot** as the first public data source, not a standing live connection from a public host to the primary MongoDB. Full dataset handover is not blanket approval to publish personal/source data. Require a documented legal/source-terms review and the owner's explicit disclosure decision, independent recipient-side privacy audit, EP24 isolation evidence and pinned/hash-verified application dependencies before promotion. A direct live credential requires separate security review and explicit risk acceptance. This runbook documents existing code, not authorization to deploy.
+
 This is the Laskin side of the handover. It records what the development service actually runs,
 what a copy needs, and how to produce the one artefact a public copy is allowed to read. The
 private dashboard stays the authoritative research surface; the public one is a copy that reads a
@@ -59,14 +61,14 @@ therefore:
 - never falls back: a live copy with no connection shows the error, and a bundle copy with no
   bundle shows the error, instead of quietly reaching somewhere else.
 
-## 4. Two approved data sources
+## 4. Two data sources (snapshot-first public deployment)
 
 `LACLAUGPT_VIS_DEMO_SOURCE` picks one, explicitly:
 
 | source | what it reads | when to use |
 | --- | --- | --- |
-| `live` (primary) | the AI26 store over a read-only account: `ai26__records`, `ai26__analysis_results`, `kg_*` | the real-time public demo Jeeves operates |
-| `bundle` (fallback) | a versioned export written by `scripts/export_ai26_demo_bundle.py` | offline copies, scheduled snapshots, smoke tests |
+| `live` (separately approved later) | an isolated AI26-only read-only feed, subject to security review and a separate owner decision | not approved for first public deployment |
+| `bundle` (**first-release default**) | a versioned, checksummed, AI26-only export written by `scripts/export_ai26_demo_bundle.py` | public first release after independent scope, privacy, legal and integrity gates |
 
 Producing the bundle, when it is used:
 
@@ -79,6 +81,8 @@ LACLAUGPT_MONGODB_URI=… LACLAUGPT_MONGODB_DATABASE=… \
 python scripts/export_ai26_demo_bundle.py --from-mongo --approve-scope \
   --output /srv/ai26-demo/releases/<stamp> --graph /path/to/kg-export.json --as-of <ISO timestamp>
 ```
+
+Never use mismatched MongoDB configuration families: exporter and dashboard URI/database variables may be supplied independently, but if both families are present they **must match exactly** or export fails before connecting. An incomplete pair is also rejected. Do not copy production credentials onto the public machine.
 
 The bundle is `records.jsonl` + optional `graph.json` + `manifest.json` + `README.md`.
 `manifest.json` carries the record count, the data-as-of stamp, the code revision and a sha256 per
