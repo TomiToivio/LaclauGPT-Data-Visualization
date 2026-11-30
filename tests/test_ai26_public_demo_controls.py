@@ -26,3 +26,18 @@ def test_demo_network_renderer_disables_private_graph_controls():
             for k in call.keywords)
         for call in calls
     )
+
+
+def test_public_graph_payload_drops_internal_ids_and_provenance():
+    from laclaugpt_visualization.ai26_graph_render import graph_html
+
+    node = {"id": "private-node", "label": "Public label", "kind": "actor",
+            "layers": ["da"], "degree": 1, "provenance": "private-node-provenance"}
+    edge = {"source": "private-node", "target": "private-node",
+            "layer": "da", "type": "relation", "review_status": "private-review",
+            "provenance": {"evidence_ids": ["private-evidence"]}}
+    rendered = graph_html({"nodes": [node], "edges": [edge]}, public_demo=True)
+    assert "Public label" in rendered
+    assert "private-node" not in rendered
+    assert "private-review" not in rendered
+    assert "private-evidence" not in rendered
