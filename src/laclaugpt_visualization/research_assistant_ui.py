@@ -5,7 +5,14 @@ import os
 from uuid import uuid4
 
 from .research_assistant import (
-    Query, RequestReference, ResearchClient, Result, ServiceUnavailable, enabled, job_message, principal_id,
+    Query,
+    RequestReference,
+    ResearchClient,
+    Result,
+    ServiceUnavailable,
+    enabled,
+    job_message,
+    principal_id,
     status_message,
 )
 
@@ -51,7 +58,7 @@ def render_research_assistant(st, settings, filters):
         if st.button("Sign in", key="ai26_research_login"):
             try:
                 st.login()
-            except Exception:
+            except Exception:  # noqa: BLE001 - keep provider error details private
                 st.error("Researcher authentication is not configured.")
         return
     try:

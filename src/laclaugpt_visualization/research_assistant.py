@@ -13,7 +13,7 @@ import ssl
 from typing import Literal
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener, HTTPSHandler
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 from uuid import uuid4
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, SecretStr
@@ -135,7 +135,7 @@ class ResearchClient:
                 raise ValueError("Response too large")
             value = json.loads(data)
             if not isinstance(value, dict):
-                raise ValueError("Invalid response")
+                raise ServiceUnavailable("Invalid research service response")
             return value
         except (HTTPError, URLError, OSError, ValueError) as exc:
             raise ServiceUnavailable("Research service unavailable or rejected the request") from exc
