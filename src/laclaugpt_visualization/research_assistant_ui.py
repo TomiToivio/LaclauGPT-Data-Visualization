@@ -1,4 +1,5 @@
 """Opt-in Cyborg Theorist view; only the authenticated private AI26 UI calls it."""
+
 from __future__ import annotations
 
 import os
@@ -14,6 +15,13 @@ from .research_assistant import (
     job_message,
     principal_id,
     status_message,
+)
+from .research_conversation import (
+    Conversation,
+    ConversationError,
+    configured_path,
+    load_conversation,
+    save_conversation,
 )
 from .research_scope import explicit_scope
 
@@ -52,8 +60,12 @@ def render_research_assistant(st, settings, filters):
         authenticated = bool(user.is_logged_in)
     except (AttributeError, RuntimeError):
         authenticated = False
-    if not enabled(demo_mode=settings.demo_mode, project_id=settings.project_id,
-                   authenticated=authenticated, opted_in=opted_in):
+    if not enabled(
+        demo_mode=settings.demo_mode,
+        project_id=settings.project_id,
+        authenticated=authenticated,
+        opted_in=opted_in,
+    ):
         st.session_state.pop("ai26_research_assistant", None)
         st.info("Sign in with the configured researcher identity to use this private service.")
         if st.button("Sign in", key="ai26_research_login"):
@@ -72,8 +84,26 @@ def render_research_assistant(st, settings, filters):
     state_key = "ai26_research_assistant"
     state = st.session_state.get(state_key)
     if not state or state["principal"] != principal:
-        state = {"principal": principal, "conversation": uuid4().hex, "turns": []}
+        conversation = None
+        path = configured_path()
+        if path is not None:
+            try:
+                conversation = load_conversation(path)
+            except ConversationError as exc:
+                # Do not silently start fresh: pending requests would become unreachable.
+                st.warning(f"Stored conversation not restored: {exc}")
+        state = {
+            "principal": principal,
+            "conversation": conversation.conversation_id if conversation else uuid4().hex,
+            "turns": [],
+            "store": conversation,
+            "store_path": path,
+        }
+        if conversation:
+            for turn in conversation.pending():
+                st.caption(f"Unresolved request from a previous session: {turn.request_id}")
         st.session_state[state_key] = state
+    _persist = state.get("store_path") is not None
     st.caption("Private AI26 research · provisional interpretation, evidence and uncertainty")
     if st.button("Reset conversation", key="ai26_research_reset"):
         st.session_state.pop(state_key, None)
@@ -111,9 +141,18 @@ def render_research_assistant(st, settings, filters):
             if st.button("Check status", key=f"status-{query.request_id}"):
                 try:
                     turn["result"] = client.status(query).model_dump(mode="json")
-                    st.rerun()
                 except ServiceUnavailable:
                     st.warning("Status unavailable; no completion confirmed.")
+                else:
+                    store = state.get("store")
+                    if store is not None:
+                        try:
+                            store.record(query.request_id, turn["result"])
+                            if state.get("store_path") is not None:
+                                save_conversation(store, state["store_path"])
+                        except (ConversationError, OSError):
+                            pass
+                    st.rerun()
             if result is None and st.button("Retry submission", key=f"retry-{query.request_id}"):
                 try:
                     turn["result"] = client.submit(query).model_dump(mode="json")
@@ -145,14 +184,36 @@ def render_research_assistant(st, settings, filters):
         if not question.strip():
             st.warning("Enter a research question.")
             return
-        query = Query(query=question.strip(), conversation_id=state["conversation"],
-                      filters=scope, operation=operation, language=language, refresh=refresh)
+        query = Query(
+            query=question.strip(),
+            conversation_id=state["conversation"],
+            filters=scope,
+            operation=operation,
+            language=language,
+            refresh=refresh,
+        )
         turn = {"query": query.model_dump(mode="json"), "result": None}
         state["turns"].append(turn)
         state["turns"] = state["turns"][-30:]
+        store = state.get("store")
+        if store is None and state.get("store_path") is not None:
+            store = Conversation(conversation_id=state["conversation"])
+            state["store"] = store
+        if store is not None:
+            store.add(query.request_id, query.query, operation=query.operation)
         try:
             turn["result"] = client.submit(query).model_dump(mode="json")
         except ServiceUnavailable:
             pass
+        if store is not None and turn["result"] is not None:
+            try:
+                store.record(query.request_id, turn["result"])
+            except ConversationError:
+                pass
+        if store is not None and state.get("store_path") is not None:
+            try:
+                save_conversation(store, state["store_path"])
+            except OSError:
+                st.caption("Conversation could not be saved; the ids above are still current.")
         st.rerun()
 
