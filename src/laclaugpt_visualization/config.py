@@ -74,7 +74,12 @@ class Settings(BaseSettings):
     # when it is on, the dashboard reads the bundle below and renders only the read-only views.
     demo_mode: bool = False
     demo_source: Literal["bundle", "live"] = "bundle"
-    demo_bundle: Path | None = None
+    demo_bundle: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "LACLAUGPT_VIS_DEMO_BUNDLE", "LACLAUGPT_VIS_BUNDLE_DIR"
+        ),
+    )
     demo_graph: Path | None = None
     demo_as_of: str = ""
 

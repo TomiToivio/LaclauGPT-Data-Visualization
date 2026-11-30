@@ -1038,12 +1038,20 @@ def run_demo(settings: Settings) -> None:
 
 
 def _demo_frame(settings: Settings) -> pd.DataFrame | None:
-    """The approved demo bundle, or ``None`` when it is missing."""
-    bundle = (
-        Path(settings.demo_bundle)
-        if settings.demo_bundle
-        else settings.data_dir / "demo" / "records.jsonl"
-    )
+    """The approved demo bundle, or ``None`` when it is missing.
+
+    The configured path may be the bundle itself or the directory that holds it: the sanitized
+    environment example names the release directory (``.../current``), the systemd unit names the
+    file inside it (``.../current/records.jsonl``), and an operator should not have to know which
+    one this function wants. A directory that does not contain ``records.jsonl`` is still a
+    missing bundle, never a reason to read somewhere else.
+    """
+    if settings.demo_bundle:
+        bundle = Path(settings.demo_bundle)
+        if bundle.is_dir():
+            bundle = bundle / "records.jsonl"
+    else:
+        bundle = settings.data_dir / "demo" / "records.jsonl"
     if not bundle.is_file():
         return None
     try:
