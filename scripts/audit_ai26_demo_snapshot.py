@@ -72,7 +72,7 @@ def main() -> int:
         count = audit_received_bundle(args.bundle)
     except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
         # Avoid echoing raw data or credential-bearing values from the received payload.
-        parser.exit(1, f"rejected: {type(exc).__name__} (received snapshot failed privacy/scope checks)\\n")
+        parser.exit(1, f"rejected: {type(exc).__name__} (received snapshot failed privacy/scope checks)\n")
     print(f"received snapshot audit passed: {count} AI26-only records")
     return 0
 
