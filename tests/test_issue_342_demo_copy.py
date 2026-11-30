@@ -153,7 +153,8 @@ def test_the_public_graph_keeps_endpoints_but_drops_provenance_and_review_state(
     serialized = json.dumps(public, sort_keys=True)
     assert public["project_id"] == "ai26"
     assert public["nodes"][0]["label"] == "Synthetic actor"
-    assert public["edges"][0]["provenance"] == {"source_url": "https://example.test/post/1"}
+    assert public["edges"][0]["source_url"] == "https://example.test/post/1"
+    assert "provenance" not in public["edges"][0]
     for leaked in ("evidence:private", "prov:private", "reviewed", "private-snapshot", "must not travel"):
         assert leaked not in serialized, leaked
 

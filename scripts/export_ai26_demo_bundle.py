@@ -149,6 +149,7 @@ PUBLIC_EDGE = (
     "weight",
     "directed",
     "assertion_kind",
+    "source_url",
     "valid_from",
     "valid_to",
 )
@@ -183,8 +184,10 @@ def public_graph(graph: Mapping[str, Any]) -> dict[str, Any]:
         source_url = ""
         if isinstance(provenance, Mapping):
             source_url = str(provenance.get("source_url") or "").strip()
+        if not source_url:
+            source_url = str(edge.get("source_url") or "").strip()
         if source_url:
-            kept["provenance"] = {"source_url": source_url}
+            kept["source_url"] = source_url
         edges.append(kept)
     out: dict[str, Any] = {
         key: graph[key] for key in PUBLIC_GRAPH_META if graph.get(key) not in (None, "", [], {})

@@ -264,7 +264,7 @@ def _artifact_edges(
         if layer is None or edge.get("assertion_kind") == "graph-statistical":
             continue
         provenance = _mapping(edge.get("provenance"))
-        source_url = _text(provenance.get("source_url"))
+        source_url = _text(edge.get("source_url")) or _text(provenance.get("source_url"))
         if not source_url:
             omitted += 1
             continue
