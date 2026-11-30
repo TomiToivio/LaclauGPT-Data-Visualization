@@ -15,6 +15,7 @@ from .research_assistant import (
     principal_id,
     status_message,
 )
+from .research_scope import explicit_scope
 
 
 def _render_result(st, result):
@@ -119,6 +120,24 @@ def render_research_assistant(st, settings, filters):
                     st.rerun()
                 except ServiceUnavailable:
                     st.warning("Submission not confirmed.")
+    with st.expander("Research scope (intersects dashboard filters)"):
+        actors = st.text_input("Coded actors (comma-separated)", max_chars=1000)
+        formations = st.text_input("Formation candidates (comma-separated)", max_chars=1000)
+        signifiers = st.text_input("Empty-signifier candidates (comma-separated)", max_chars=1000)
+        arenas = st.text_input("Arenas (comma-separated)", max_chars=1000)
+        start = st.date_input("Publication start (UTC)", value=None)
+        end = st.date_input("Publication end (inclusive, UTC)", value=None)
+    try:
+        scope = explicit_scope(filters, actors=actors, formations=formations,
+                               signifiers=signifiers, arenas=arenas, start=start, end=end)
+    except (ValueError, OverflowError):
+        st.error("Research scope is invalid or conflicts with the dashboard filters.")
+        return
+    if scope:
+        st.caption("Active retrieval scope")
+        st.json(scope)
+    else:
+        st.caption("No publication or metadata filter; searches authorized AI26 records.")
     operation = st.radio("Mode", ["research.answer", "rag.retrieve"], horizontal=True)
     language = st.selectbox("Answer language", ["auto", "fi", "en"])
     refresh = st.checkbox("Refresh instead of using cached answer")
@@ -127,7 +146,7 @@ def render_research_assistant(st, settings, filters):
             st.warning("Enter a research question.")
             return
         query = Query(query=question.strip(), conversation_id=state["conversation"],
-                      filters=dict(filters), operation=operation, language=language, refresh=refresh)
+                      filters=scope, operation=operation, language=language, refresh=refresh)
         turn = {"query": query.model_dump(mode="json"), "result": None}
         state["turns"].append(turn)
         state["turns"] = state["turns"][-30:]
@@ -136,3 +155,4 @@ def render_research_assistant(st, settings, filters):
         except ServiceUnavailable:
             pass
         st.rerun()
+
