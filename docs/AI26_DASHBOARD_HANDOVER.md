@@ -99,12 +99,11 @@ research credentials.
 Requirements for the account:
 
 - one database, the AI26 database; no cluster-wide role;
-- read-only: `read` on that database only — no `readWrite`, no `dbAdmin`, no `userAdmin`;
+- read-only: grant only `find` on the five verified AI26-only collections (a database-wide `read` role is acceptable only if the entire database is physically AI26-only); no `readWrite`, `dbAdmin` or `userAdmin`;
 - no access to any other database in the instance, in particular nothing EP24-related;
 - password rotated independently of the research credentials, and never committed.
 
-A copy proves the grant by reading and by failing: `find` on `ai26__records` succeeds, and a write
-attempt is refused. Do that once on the public host before serving traffic.
+Before serving traffic, the administrator inspects effective privileges and confirms the identity can only read the approved collections. Verify positive reads on AI26 and negative permissions using synthetic isolation tests; do not attempt production writes or read EP24.
 
 ## 6. Running a copy (Jeeves)
 
@@ -149,8 +148,7 @@ the repository release plus a restart.
    assume the store is empty.
 4. Keep the previous release directory; rollback is checking out the previous commit, reinstalling
    if the dependency set changed, and restarting.
-5. Read-only proof, once per deployment and after any credential rotation: `find` succeeds on
-   `ai26__records`, a write attempt is refused.
+5. Read-only proof, once per deployment and after any credential rotation: inspect effective privileges and confirm `find` succeeds on `ai26__records`; use synthetic isolation tests for negative permissions.
 6. Never pull private directories, databases or unreviewed records; never write back
    to Laskin.
 
@@ -239,3 +237,7 @@ and exercise both installations before configuring the approved feed.
 A healthy Streamlit endpoint alone is not proof of a correct or safe data
 feed. Verify the three tabs, filters, graph payload, record details, data
 freshness, full source counts, and separate credentials before promotion.
+
+### Immutable snapshot updates
+
+The bundle updater requires Linux `flock` and `realpath`. It serializes updates per copy root, stages and rechecks the allowlisted data files, and refuses to replace an existing release stamp. A repeat installation should use a separate root; a new refresh uses a new generation timestamp (or explicit unique `--stamp`). If restart or health checking fails, the previous link is restored; a failed first installation removes the current link. Check the service status after rollback. This is an application readiness check only, not proof of corpus completeness.
