@@ -1,0 +1,99 @@
+# AI26 public demo — handover runbook (issue #342)
+
+A copy of the AI26 dashboard for a public, read-only demonstration. This runbook builds, installs, updates and
+rolls back **one** copy; repeating it with different settings gives a second, independent one. Nothing here
+touches the development service: no copy writes to it and no step requires access to its host.
+
+The two artefacts:
+
+| Artefact | What it is | Built by |
+| --- | --- | --- |
+| Application release | the dashboard code, units, scripts and docs, with a manifest and checksum | `scripts/build_ai26_demo_app_release.py` |
+| Data bundle | `records.jsonl`, optional `graph.json`, `manifest.json` with per-file SHA-256, counts and an as-of stamp | `scripts/export_ai26_demo_bundle.py` |
+| Installer | verifies the bundle, switches `current` only after checks and a health check, rolls back on failure | `scripts/update_ai26_demo_release.sh` |
+
+## 1. Build the application release
+
+```bash
+python scripts/build_ai26_demo_app_release.py --out dist
+sha256sum -c dist/ai26-demo-app-<version>.tar.gz.sha256
+python scripts/build_ai26_demo_app_release.py --check dist/ai26-demo-app-<version>.tar.gz
+```
+
+The manifest records the source commit, build date, the Python version used, the platform, the dashboard
+schema version, every member with its SHA-256 and the archive checksum. The archive carries no `.env` file, no
+tests, no virtualenv, no caches and no data — a release that quietly included a host's environment file would
+be the worst artefact to hand over, so the builder refuses rather than warns.
+
+## 2. Build the data bundle
+
+```bash
+# A small invented dataset: proves the packaging and lets a copy be smoke-tested before any approval.
+python scripts/export_ai26_demo_bundle.py --synthetic --out dist/bundle-synthetic
+
+# The approved scope. The second flag is the operator recording that this exact scope is approved for
+# public release, not ceremony.
+python scripts/export_ai26_demo_bundle.py --from-mongo --approve-scope \
+    --out dist/bundle-<date>
+```
+
+The bundle is AI26 only: EP24 and every other project are refused rather than filtered. It keeps an explicit
+allowlist of fields and the canonical source URL and timestamps; raw payloads, provenance internals, review
+state, native ids and media references stay private.
+
+## 3. Install one copy
+
+```bash
+tar -xzf ai26-demo-app-<version>.tar.gz
+cd ai26-demo-app && python -m venv .venv && .venv/bin/pip install -e .
+cp deploy/ai26-demo.env.example deploy/ai26-demo.env      # fill in; never commit
+
+# First install and every later update use the same command.
+scripts/update_ai26_demo_release.sh \
+    --bundle <path to bundle> --root /srv/ai26-demo-01 \
+    --service ai26-demo-01.service --health-url http://127.0.0.1:8600/_stcore/health
+```
+
+Each installation owns three things, and two installations must differ in all three: `LACLAUGPT_VIS_INSTANCE`,
+`LACLAUGPT_VIS_ROOT` (its releases and `current`) and `LACLAUGPT_VIS_SERVER_PORT`. A copy reads only its own
+root; there is no shared cache and nothing writes back to another copy.
+
+The installer stages into `releases/<stamp>`, verifies every checksum in the manifest, switches `current`,
+restarts the service and polls the health endpoint. If any step fails it restores the previous `current` and
+exits non-zero, so a failed update never leaves a half-switched copy.
+
+## 4. Verify
+
+```bash
+curl -fsS http://127.0.0.1:8600/_stcore/health
+python scripts/build_ai26_demo_app_release.py --check dist/ai26-demo-app-<version>.tar.gz
+```
+
+Then, in a browser: the overview renders with the bundle's record count, the filters narrow it, the networks
+view loads the published graph (never an upload), and the experimental layers are labelled experimental. A
+copy must show no research-only view, no raw graph download and no row-level evidence table — that is what
+demo mode enforces server-side, not what a URL happens to hide.
+
+## 5. Rollback
+
+```bash
+# Point the copy at the previous release and restart. The previous directory is never deleted by the updater.
+ln -sfn releases/<previous stamp> /srv/ai26-demo-01/current
+systemctl --user restart ai26-demo-01.service
+curl -fsS http://127.0.0.1:8600/_stcore/health
+```
+
+## 6. What this runbook deliberately does not cover
+
+- **The development host.** No step here reaches it, needs its paths, or changes its service.
+- **Credentials.** They are handed over outside the repository, live only in the copy's own environment file,
+  and are never part of a release or a bundle.
+- **A second copy's port or data.** Install with a different instance name, root and port; nothing else changes.
+- **Live verification on the public server.** Building and installing are verified here; the public service is
+  the operator's to verify and record.
+
+## 7. Verification status of this runbook
+
+The build, checksum verification, installer dry-run, tampered-bundle refusal and two-copy isolation are covered
+by tests in this repository. Installing on the target public host, and serving the real approved dataset there,
+are operator steps and are not claimed here.
