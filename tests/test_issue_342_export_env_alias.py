@@ -7,7 +7,7 @@ start until the operator translated the two by hand. That translation is exactly
 bundle gets built from the wrong store — the failure would be silent, because every file in the
 bundle would still be internally consistent.
 
-These tests pin both families, their precedence, and the refusal when neither is present.
+These tests pin both families, their agreement, and the refusal when neither is present.
 """
 from __future__ import annotations
 
@@ -54,14 +54,15 @@ def test_the_exporter_variables_still_work(monkeypatch):
     assert bundle._mongo_target_from_env() == ("mongodb://legacy-host:27017", "vasama_ai")
 
 
-def test_the_exporter_variables_win_when_both_are_set(monkeypatch):
-    """An explicit exporter setting is never overridden by the dashboard's default."""
+def test_conflicting_aliases_are_refused(monkeypatch):
+    """Conflicting aliases must not silently select a store."""
     monkeypatch.setenv("LACLAUGPT_MONGODB_URI", "mongodb://chosen:27017")
     monkeypatch.setenv("LACLAUGPT_MONGODB_DATABASE", "chosen_db")
     monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_URI", "mongodb://dashboard:27017")
     monkeypatch.setenv("LACLAUGPT_VIS_MONGODB_DATABASE", "dashboard_db")
 
-    assert bundle._mongo_target_from_env() == ("mongodb://chosen:27017", "chosen_db")
+    with pytest.raises(ValueError, match="aliases disagree"):
+        bundle._mongo_target_from_env()
 
 
 def test_a_half_configured_environment_is_refused(monkeypatch):

@@ -60,13 +60,13 @@ requested and must be approved for the same public release.
 
 ```bash
 tar -xzf ai26-demo-app-<version>.tar.gz
-cd ai26-demo-app && python -m venv .venv && .venv/bin/pip install -e .
+cd ai26-demo-app && bash scripts/install_ai26_demo_runtime.sh
 cp deploy/ai26-demo.env.example deploy/ai26-demo.env      # fill in; never commit
 # Set LACLAUGPT_VIS_RELEASE_SHA to the source_commit in the application manifest.
 
 # First install and every later update use the same command.
 scripts/update_ai26_demo_release.sh \
-    --bundle <path to bundle> --root /srv/ai26-demo-01 \
+    --bundle <path to bundle> --manifest-sha256 <authenticated-manifest-digest> --root /srv/ai26-demo-01 \
     --service ai26-demo-01.service --health-url http://127.0.0.1:8600/_stcore/health
 ```
 
@@ -122,3 +122,30 @@ curl -fsS http://127.0.0.1:8600/_stcore/health
 The build, checksum verification, installer dry-run, tampered-bundle refusal and two-copy isolation are covered
 by tests in this repository. Installing on the target public host, and serving the real approved dataset there,
 are operator steps and are not claimed here.
+
+
+## Issue #366: deployment hold
+
+No real snapshot transfer or public promotion is authorized until the owner records the
+public-display decision, Laskin proves AI26-only collection isolation and Jeeves independently
+audits the exact received artifact. Public live mode and real graph export are disabled pending
+separate approval and verified provenance. Never supply primary Mongo credentials to the public host.
+
+The exporter requires complete matching Mongo aliases (if both are set), explicit
+`AI26_EXPORT_PROJECT=ai26`, `AI26_EXPORT_DATABASE` matching the configured database,
+and `AI26_EXPORT_COLLECTIONS=ai26__records,ai26__analysis_results`. These declarations
+are not proof of actual permissions or collection isolation. The operator must document that
+proof separately; do not access EP24 to establish it.
+
+Use only an independently authenticated manifest digest and an approved exact application commit.
+The receiving verifier checks every record and rejects unknown scope, nested private keys,
+unexpected artifacts, digest/count mismatches and replayed generations. Rollback remains manual
+for older snapshots; failed health checks restore the previous release. The lock targets Linux
+x86-64 and Python 3.12. Recompile with uv pip compile and review changes before refreshing the
+pyproject digest. Do not use editable installs in production.
+
+Threats: a compromised public host must not reach research networks or hold research credentials;
+a compromised transfer must not replace the independently authenticated digest; stale or replayed
+snapshots must be refused. The sample unit limits memory/CPU/tasks and permits loopback networking
+only. Actual host proxy limits, load/concurrency tests, authenticated transfer channel, independent
+artifact audit, application release promotion and legal/ethics sign-off remain outstanding.

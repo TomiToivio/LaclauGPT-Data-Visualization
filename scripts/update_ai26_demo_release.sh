@@ -22,12 +22,13 @@ usage: update_ai26_demo_release.sh --bundle DIR --root DIR [options]
   --service NAME     systemd unit to restart (default: ai26-demo.service)
   --health-url URL   readiness endpoint (default: http://127.0.0.1:8600/_stcore/health)
   --stamp VALUE      release directory name (default: manifest generated_at, sanitised)
+  --manifest-sha256 HEX  trusted digest received via independent authenticated channel
   --dry-run          verify and print the plan; touch nothing
   -h, --help         this message
 EOF
 }
 
-BUNDLE="" ROOT="" SERVICE="ai26-demo.service" HEALTH_URL="http://127.0.0.1:8600/_stcore/health" STAMP="" DRY_RUN=0
+BUNDLE="" ROOT="" SERVICE="ai26-demo.service" HEALTH_URL="http://127.0.0.1:8600/_stcore/health" STAMP="" DRY_RUN=0 MANIFEST_SHA=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --bundle) BUNDLE=${2:?}; shift 2 ;;
@@ -35,6 +36,7 @@ while [[ $# -gt 0 ]]; do
     --service) SERVICE=${2:?}; shift 2 ;;
     --health-url) HEALTH_URL=${2:?}; shift 2 ;;
     --stamp) STAMP=${2:?}; shift 2 ;;
+    --manifest-sha256) MANIFEST_SHA=${2:?}; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -83,6 +85,14 @@ print(f"verified {len(files)} file(s), {manifest.get('records', '?')} record(s),
       f"data_as_of={manifest.get('data_as_of', '?')}, code_revision={manifest.get('code_revision', '?')}")
 PY
 
+VERIFY="$(dirname "$(realpath "$0")")/verify_ai26_demo_snapshot.py"
+VERIFY_ARGS=()
+if [[ -n "$MANIFEST_SHA" ]]; then
+  VERIFY_ARGS+=(--manifest-sha256 "$MANIFEST_SHA")
+elif [[ "$DRY_RUN" == 1 ]]; then
+  VERIFY_ARGS+=(--synthetic-only)
+fi
+python3 "$VERIFY" "$BUNDLE" "${VERIFY_ARGS[@]}"
 TARGET="$ROOT/releases/$STAMP"
 CURRENT="$ROOT/current"
 if [[ "$DRY_RUN" == "1" ]]; then
@@ -117,6 +127,19 @@ for name, expected in files.items():
     if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
         raise SystemExit("staged checksum mismatch")
 PY_CHECK
+python3 "$VERIFY" "$STAGE" "${VERIFY_ARGS[@]}"
+# Reject replay of an older or equal generation (rollback is a separate operation).
+if [[ -n "$PREVIOUS" && -f "$PREVIOUS/manifest.json" ]]; then
+  python3 - "$PREVIOUS" "$STAGE" <<'PY_REPLAY'
+import json, sys
+from datetime import datetime
+from pathlib import Path
+def timestamp(root):
+    return datetime.fromisoformat(json.loads((Path(root) / "manifest.json").read_text())["generated_at"])
+if timestamp(sys.argv[2]) <= timestamp(sys.argv[1]):
+    raise SystemExit("snapshot replay or stale generation")
+PY_REPLAY
+fi
 mv -T "$STAGE" "$TARGET"
 
 # 3. Switch atomically and prove the service is healthy afterwards.

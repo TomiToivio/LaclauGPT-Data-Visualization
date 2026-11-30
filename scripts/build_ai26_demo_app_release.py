@@ -51,6 +51,10 @@ INCLUDE = (
     "deploy/ai26-demo.env.example",
     "scripts/update_ai26_demo_release.sh",
     "scripts/export_ai26_demo_bundle.py",
+    "scripts/verify_ai26_demo_snapshot.py",
+    "scripts/install_ai26_demo_runtime.sh",
+    "deploy/ai26-demo-linux-py312.lock",
+    "deploy/ai26-demo-pyproject.sha256",
     "scripts/run_ai26_dashboard.sh",
 )
 

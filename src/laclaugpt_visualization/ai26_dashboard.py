@@ -991,32 +991,17 @@ def run_demo(settings: Settings) -> None:
         # code rather than a promise in a document.
         st.error("This public demo serves AI26 only; EP24 is out of scope and was not read.")
         return
-    live = settings.demo_source == "live"
-    networks_settings: Settings | None = None
-    if live:
-        try:
-            snapshot = load_ai26_snapshot(settings, limit=None)
-        except (OSError, RuntimeError, ValueError, TimeoutError) as exc:
-            st.error("The AI26 data source is unavailable for this demo copy.")
-            st.caption(f"Error category: {type(exc).__name__}. No records were loaded.")
-            return
-        frame = snapshot.frame
-        st.info(
-            f"Live AI26 data: {len(frame)} records · newest analysis "
-            f"{snapshot.newest_analyzed_at or 'not recorded'} · DNA and SNA are experimental "
-            "Phase 2 products"
-        )
-        networks_settings = settings
-    else:
-        frame = _demo_frame(settings)
-        if frame is None or frame.empty:
-            st.error("No demo bundle loaded. Set LACLAUGPT_VIS_DEMO_BUNDLE to the approved bundle.")
-            st.caption("A demo copy never falls back to another source when this one is missing.")
-            return
-        st.info(
-            f"Demo data: {len(frame)} records · data as of {settings.demo_as_of or 'not recorded'} · "
-            "DNA and SNA are experimental Phase 2 products"
-        )
+    if settings.demo_source == "live":
+        st.error("Public live database access is disabled pending separate security approval.")
+        return
+    frame = _demo_frame(settings)
+    if frame is None or frame.empty:
+        st.error("No demo bundle loaded. Set LACLAUGPT_VIS_DEMO_BUNDLE to the approved bundle.")
+        return
+    st.info(
+        f"Demo data: {len(frame)} records · data as of {settings.demo_as_of or 'not recorded'} · "
+        "DNA and SNA are experimental Phase 2 products"
+    )
     frame = public_demo_frame(frame)
     frame.attrs["public_demo"] = True
     filtered, _filters = _sidebar(frame)
@@ -1026,8 +1011,8 @@ def run_demo(settings: Settings) -> None:
         lambda: _explore(filtered),
         lambda: _networks(
             filtered,
-            networks_settings,
-            artifact_path=None if live else settings.demo_graph,
+            None,
+            artifact_path=None,
             public_demo=True,
         ),
         lambda: _records(filtered),
