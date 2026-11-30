@@ -53,6 +53,10 @@ INCLUDE = (
     "deploy/ai26-demo.env.example",
     "scripts/update_ai26_demo_release.sh",
     "scripts/export_ai26_demo_bundle.py",
+    "scripts/verify_ai26_demo_snapshot.py",
+    "scripts/install_ai26_demo_runtime.sh",
+    "deploy/ai26-demo-linux-py312.lock",
+    "deploy/ai26-demo-pyproject.sha256",
     "scripts/audit_ai26_demo_snapshot.py",
     "scripts/run_ai26_dashboard.sh",
 )
@@ -174,9 +178,10 @@ def build(out_dir: Path, *, version: str | None = None, reproducible: bool = Tru
             note.mtime = epoch
             note.mode = 0o644
             archive.addfile(note, io.BytesIO(release_note))
-        files.append(
-            {"path": "RELEASE.json", "bytes": len(release_note), "sha256": _sha256(release_note)}
-        )
+            files.append(
+                {"path": member_name.removeprefix("ai26-demo-app/"),
+                 "bytes": len(release_note), "sha256": _sha256(release_note)}
+            )
 
     archive_bytes = archive_path.read_bytes()
     archive_sha = _sha256(archive_bytes)
@@ -205,11 +210,10 @@ def build(out_dir: Path, *, version: str | None = None, reproducible: bool = Tru
         "install": [
             "sha256sum -c ai26-demo-app-<version>.tar.gz.sha256",
             "tar -xzf ai26-demo-app-<version>.tar.gz",
-            "python -m venv .venv",
-            ".venv/bin/python -m pip install --require-hashes -r requirements-lock.txt",
-            ".venv/bin/python -m pip install --no-deps -e .",
+            "cd ai26-demo-app && bash scripts/install_ai26_demo_runtime.sh",
+            "# installer enforces --require-hashes against deploy/ai26-demo-linux-py312.lock",
             "cp deploy/ai26-demo.env.example deploy/ai26-demo.env   # fill in, never commit",
-            "scripts/update_ai26_demo_release.sh --bundle <data bundle> --root <demo root>",
+            "scripts/update_ai26_demo_release.sh --bundle <data bundle> --manifest-sha256 <authenticated digest> --root <demo root>",
         ],
         "contains_no": ["credentials", "private data", ".env files", "tests", "virtualenvs"],
     }

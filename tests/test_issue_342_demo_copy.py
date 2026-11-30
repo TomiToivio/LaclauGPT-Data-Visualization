@@ -239,5 +239,5 @@ def test_the_demo_refuses_a_non_ai26_project() -> None:
 
     source = inspect.getsource(ai26_dashboard.run_demo)
     assert "EP24 is out of scope" in source
-    assert source.index("EP24 is out of scope") < source.index("load_ai26_snapshot")
+    assert source.index("EP24 is out of scope") < source.index("_demo_frame")
     assert ai26_dashboard.AI26_PROJECT_ID == "ai26"

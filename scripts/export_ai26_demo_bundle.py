@@ -229,7 +229,7 @@ def audit_public_payload(value: Any, *, graph: bool = False, location: str = "$"
     if isinstance(value, Mapping):
         for key, child in value.items():
             if not isinstance(key, str):
-                raise ValueError(f"non-string public field at {location}")
+                raise TypeError(f"non-string public field at {location}")
             if key.casefold() in forbidden:
                 raise ValueError(f"forbidden public field at {location}.{key}")
             if key == "project_id" and str(child).strip().casefold() != "ai26":
@@ -272,6 +272,10 @@ def public_record(
     """
     nested = document.get("result")
     record: Mapping[str, Any] = nested if isinstance(nested, Mapping) else document
+    if record.get("project_id") != "ai26" or (
+        "project_id" in document and document["project_id"] != "ai26"
+    ):
+        raise ValueError("non-AI26 or unknown project scope: public export requires explicit AI26")
     source_url = str(record.get("source_url") or "").strip()
     if not source_url:
         return None
@@ -414,7 +418,7 @@ def _sha256(path: Path) -> str:
 def _revision() -> str:
     try:
         return subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
+            ["git", "rev-parse", "HEAD"],
             capture_output=True,
             text=True,
             check=True,
@@ -486,6 +490,46 @@ def balanced_selection(
     return picked
 
 
+# A public snapshot is reduced to a deliberately narrow JSON shape. Nested
+# containers in source/content are not part of that contract.
+def audit_public_record(row: Mapping[str, Any]) -> None:
+    if row.get("project_id") != "ai26":
+        raise ValueError("snapshot contains non-AI26 or unknown scope")
+    allowed = {"schema_version", "source_url", "project_id", "source", "content", "analysis"}
+    if set(row) != allowed:
+        raise ValueError("unexpected public record fields")
+
+    def scalar(value: Any) -> None:
+        if not isinstance(value, (str, int, float, bool, type(None))):
+            raise TypeError("unexpected nested public value")
+        if isinstance(value, str):
+            lowered = value.casefold()
+            if any(token in lowered for token in ("mongodb://", "mongodb+srv://", "prov:", "ev:")):
+                raise ValueError("private identifier or credential signature in public value")
+
+    def analysis_value(value: Any) -> None:
+        if isinstance(value, list):
+            for item in value:
+                analysis_value(item)
+        elif isinstance(value, dict):
+            if set(value) - set(ALLOWED_OBJECT):
+                raise ValueError("unexpected private nested analysis key")
+            for item in value.values():
+                analysis_value(item)
+        else:
+            scalar(value)
+
+    for name, keys in (("source", ALLOWED_SOURCE), ("content", ALLOWED_CONTENT),
+                       ("analysis", ALLOWED_ANALYSIS)):
+        section = row[name]
+        if not isinstance(section, dict) or set(section) - set(keys):
+            raise ValueError("unexpected public section fields")
+        for item in section.values():
+            (analysis_value if name == "analysis" else scalar)(item)
+    for name in ("schema_version", "source_url", "project_id"):
+        scalar(row[name])
+
+
 def write_bundle(
     records: Iterable[Mapping[str, Any]],
     output_dir: str | Path,
@@ -500,7 +544,6 @@ def write_bundle(
 ) -> dict[str, Any]:
     """Write ``records.jsonl``, optional ``graph.json``, ``manifest.json`` and ``README.md``."""
     target = Path(output_dir)
-    target.mkdir(parents=True, exist_ok=True)
     kept: list[dict[str, Any]] = []
     dropped = 0
     for document in records:
@@ -508,6 +551,7 @@ def write_bundle(
         if row is None:
             dropped += 1
             continue
+        audit_public_record(row)
         audit_public_payload(row)
         kept.append(row)
     if graph is not None:
@@ -515,6 +559,7 @@ def write_bundle(
     if not kept:
         raise ValueError("no record survived the public allowlist; refusing to write an empty demo")
 
+    target.mkdir(parents=True, exist_ok=True)
     records_path = target / "records.jsonl"
     records_path.write_text(
         "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in kept),
@@ -628,6 +673,17 @@ def _mongo_target_from_env() -> tuple[str, str] | None:
     return None
 
 
+def validate_export_scope(database: str) -> None:
+    """Require a separately declared target and exact collection allowlist."""
+    if os.environ.get("AI26_EXPORT_PROJECT") != "ai26":
+        raise ValueError("AI26_EXPORT_PROJECT must explicitly be ai26")
+    if os.environ.get("AI26_EXPORT_DATABASE") != database:
+        raise ValueError("AI26_EXPORT_DATABASE must match the configured database")
+    collections = set(os.environ.get("AI26_EXPORT_COLLECTIONS", "").split(","))
+    if collections != {"ai26__records", "ai26__analysis_results"}:
+        raise ValueError("AI26_EXPORT_COLLECTIONS must declare the exact AI26 record collections")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, help="directory to write the bundle into")
@@ -685,8 +741,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         target = _mongo_target_from_env()
+        if target:
+            validate_export_scope(target[1])
     except ValueError as exc:
         parser.error(str(exc))
+    if args.graph or args.graph_from_mongo:
+        parser.error("real graph export is held until isolated AI26 graph provenance is verified")
     if target is None:
         parser.error(
             "LACLAUGPT_MONGODB_URI / _DATABASE are required "
@@ -698,15 +758,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     with MongoClient(uri, serverSelectionTimeoutMS=8000) as client:
         db = client[database]
         graph = None
-        if args.graph:
-            graph = public_graph(json.loads(Path(args.graph).read_text(encoding="utf-8")))
-        elif args.graph_from_mongo:
-            meta = db["kg_meta"].find_one({"project_id": "ai26"}, {"_id": 0})
-            if meta is None:
-                parser.error("AI26 kg_meta is missing; cannot export the graph")
-            nodes = list(db["kg_nodes"].find({"project_id": "ai26"}, {"_id": 0}))
-            edges = list(db["kg_edges"].find({"project_id": "ai26"}, {"_id": 0}))
-            graph = public_graph({**meta, "nodes": nodes, "edges": edges})
 
         query = {"project_id": "ai26"}
         # The private sections never leave the store, not even into a Python dict. Named so the bounded
