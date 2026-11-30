@@ -1,4 +1,4 @@
-# Private AI26 Research Assistant client (#384)
+# Private AI26 Cyborg Theorist client (#384)
 
 This optional thin UI is disabled by default. It must never be enabled on the
 public demo. It uses the existing private AI26 dashboard, and is intended for
@@ -44,3 +44,14 @@ Required remaining integration: service adapters, persistent conversation
 reconnect, report/trend page integration and cross-repository deployment
 tests, scientific evaluation and cache/concurrency tests. Existing local
 report pages are unchanged.
+
+
+## Reconnecting to a Cyborg Theorist request
+
+Copy the conversation ID and request ID shown beneath your question. After
+reloading or signing in again, open **Reconnect to a research request**, enter
+both IDs and choose **Look up request**. Repeat the lookup for an updated
+status or answer. The private client submits only the identifiers and contract
+scope to the status endpoint. The service must authorize ownership on every
+lookup. This retrieves one result, including its evidence and delegated jobs.
+Restoring the full conversation requires a service-side history endpoint.

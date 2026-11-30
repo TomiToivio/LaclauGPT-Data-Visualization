@@ -13,7 +13,7 @@ import ssl
 from typing import Literal
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener, HTTPSHandler
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 from uuid import uuid4
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, SecretStr
@@ -26,12 +26,17 @@ class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class Query(Contract):
+class RequestReference(Contract):
+    conversation_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    request_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+
     project_id: Literal["ai26"] = "ai26"
     contract_version: Literal["ai26-research-v1"] = VERSION
+
+
+class Query(RequestReference):
     operation: Literal["research.answer", "rag.retrieve"] = "research.answer"
     query: str = Field(min_length=1, max_length=4000)
-    conversation_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     request_id: str = Field(default_factory=lambda: uuid4().hex, pattern=r"^[a-f0-9]{32}$")
     filters: dict[str, list[str] | str | None] = Field(default_factory=dict)
     language: Literal["fi", "en", "auto"] = "auto"
@@ -130,22 +135,19 @@ class ResearchClient:
                 raise ValueError("Response too large")
             value = json.loads(data)
             if not isinstance(value, dict):
-                raise ValueError("Invalid response")
+                raise ServiceUnavailable("Invalid research service response")
             return value
         except (HTTPError, URLError, OSError, ValueError) as exc:
             raise ServiceUnavailable("Research service unavailable or rejected the request") from exc
 
     def submit(self, query: Query) -> Result:
-        return self._result("/v1/research/query", query)
+        return self._result("/v1/research/query", query, query.model_dump(mode="json"))
 
-    def status(self, query: Query) -> Result:
-        return self._result("/v1/research/status", query, status_only=True)
+    def status(self, query: RequestReference) -> Result:
+        payload = query.model_dump(mode="json", include=set(RequestReference.model_fields))
+        return self._result("/v1/research/status", query, payload)
 
-    def _result(self, path: str, query: Query, status_only: bool = False) -> Result:
-        payload = query.model_dump(mode="json")
-        if status_only:
-            payload = {k: payload[k] for k in ("project_id", "contract_version",
-                                               "conversation_id", "request_id")}
+    def _result(self, path: str, query: RequestReference, payload: dict) -> Result:
         try:
             result = Result.model_validate(self._call(path, payload))
         except ValueError as exc:

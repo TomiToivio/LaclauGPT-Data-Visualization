@@ -27,6 +27,7 @@ from laclaugpt_visualization.research_assistant import (
     MAX_RESPONSE,
     NoRedirect,
     Query,
+    RequestReference,
     ResearchClient,
     Result,
     ServiceUnavailable,
@@ -98,6 +99,16 @@ class _QueryCase(unittest.TestCase):
 
 
 class RequestShapeTests(_QueryCase):
+    def test_reconnect_from_new_client_without_original_question(self):
+        client = _client()
+        client.opener = _Opener(_result_body(self.query))
+        reference = RequestReference(conversation_id=CID, request_id=RID)
+        result = client.status(reference)
+        self.assertEqual(result.evidence[0].record_id, "rec-1")
+        request, = client.opener.requests
+        self.assertTrue(request.full_url.endswith("/v1/research/status"))
+        self.assertEqual(json.loads(request.data), reference.model_dump())
+
     def test_query_is_posted_as_json_to_the_documented_route(self):
         opener = _Opener(_result_body(self.query))
         self.client.opener = opener
