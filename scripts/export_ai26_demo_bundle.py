@@ -74,6 +74,69 @@ ALLOWED_ANALYSIS = (
 )
 
 
+#: Keys that are internal bookkeeping **wherever they appear**, including inside a nested discourse
+#: object or relation. The allowlists above only govern the top level of source/content/analysis, so
+#: without this every ``analysis.affects[]`` entry still carried ``review_status``, ``provenance_id``
+#: and ``evidence_ids`` — review state and private evidence identifiers in a bundle whose whole point
+#: is that they stay private (#342).
+PRIVATE_KEYS = frozenset(
+    {
+        "object_id",
+        "relation_id",
+        "evidence_ids",
+        "evidence_id",
+        "provenance_id",
+        "review_status",
+        "codebook_refs",
+        "metadata",
+        "id",
+        "ref",
+        "from_id",
+        "to_id",
+    }
+)
+
+#: A nested object keeps only what a visitor may read: the label and the reading, not the machinery
+#: that produced it. Applied recursively, so a list of relations is reduced object by object.
+ALLOWED_OBJECT = (
+    "label",
+    "kind",
+    "description",
+    "confidence",
+    "uncertainty",
+    "relation_type",
+)
+
+
+def prune_private(value: Any) -> Any:
+    """Recursively drop internal identifiers, review state and evidence links from a nested value.
+
+    Applied to the analysis section only. ``object_id``/``relation_id``/``evidence_ids`` tie a public
+    reading back to a private evidence record, and ``review_status`` is a researcher's working state;
+    neither belongs in a demo payload. Labels, descriptions, confidence and uncertainty stay, because
+    without them the view has nothing to show.
+    """
+    if isinstance(value, dict):
+        return {
+            key: prune_private(item)
+            for key, item in value.items()
+            if key not in PRIVATE_KEYS
+        }
+    if isinstance(value, list):
+        return [prune_private(item) for item in value]
+    return value
+
+
+def _public_object(value: Any) -> Any:
+    """Reduce one nested discourse object to its public fields, then prune what is left."""
+    if isinstance(value, dict):
+        kept = {key: value[key] for key in ALLOWED_OBJECT if value.get(key) not in (None, "", [], {})}
+        return prune_private(kept)
+    if isinstance(value, list):
+        return [_public_object(item) for item in value]
+    return prune_private(value)
+
+
 def _pick(source: Mapping[str, Any], keys: Sequence[str]) -> dict[str, Any]:
     """The allowlisted, non-empty subset of ``source``."""
     return {key: source[key] for key in keys if source.get(key) not in (None, "", [], {})}
@@ -117,7 +180,12 @@ def public_record(
         "project_id": str(record.get("project_id") or ""),
         "source": source_out,
         "content": _pick(content, ALLOWED_CONTENT),
-        "analysis": _pick(analysis, ALLOWED_ANALYSIS),
+        # Nested objects are reduced one by one: the allowlist chooses which analysis sections are
+        # public, and ``_public_object`` decides what inside them is.
+        "analysis": {
+            key: _public_object(value)
+            for key, value in _pick(analysis, ALLOWED_ANALYSIS).items()
+        },
     }
     if require_text and not out["content"].get("text") and not out["content"].get("title"):
         # A demo exists to show documents; a row with neither a title nor text renders as an empty
