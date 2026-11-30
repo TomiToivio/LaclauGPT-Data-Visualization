@@ -37,6 +37,7 @@ from typing import Any
 
 #: Record fields a public demo may show. Everything else is dropped, not blanked: a key that is
 #: absent cannot be re-enabled by a later change in a UI layer.
+
 ALLOWED_SOURCE = (
     "platform",
     "author",
@@ -52,7 +53,16 @@ ALLOWED_CONTENT = ("title", "text", "language")
 #: platform could not be identified at capture is not a record the study has decided to publish, and a demo
 #: bundle that silently includes those quietly widens the approved scope.
 DEFAULT_PLATFORMS = (
-    "arxiv", "bluesky", "mastodon", "openalex", "podcast", "reddit", "rss", "web", "x", "youtube",
+    "arxiv",
+    "bluesky",
+    "mastodon",
+    "openalex",
+    "podcast",
+    "reddit",
+    "rss",
+    "web",
+    "x",
+    "youtube",
 )
 BUNDLE_PLATFORM_DEFAULT = DEFAULT_PLATFORMS
 ALLOWED_ANALYSIS = (
@@ -185,6 +195,37 @@ def public_graph(graph: Mapping[str, Any]) -> dict[str, Any]:
         out["input_truncated"] = True
     return out
 
+#: Keys that must never appear anywhere in a public payload, at any depth. `prune_private` removes
+#: them from the analysis section it knows about; this list is what an audit checks *after* pruning,
+#: so a payload assembled by another path — a graph, a future field, a hand-built row — is held to
+#: the same rule instead of to the pruner's coverage (issue #366, S7).
+FORBIDDEN_ANYWHERE = frozenset(
+    {
+        "raw_capture",
+        "provenance",
+        "provenance_id",
+        "review",
+        "review_status",
+        "reviewed_by",
+        "reviewed_at",
+        "evidence_id",
+        "evidence_ids",
+        "correction_note",
+        "mongodb_uri",
+        "s3_bucket",
+        "access_key_id",
+        "secret_access_key",
+        "password",
+        "api_key",
+    }
+)
+
+#: Field names that are only private in the wrong place: `id` is fine as a graph node's identity,
+#: but a bare `_id` is a database handle.
+FORBIDDEN_WHEN_NESTED = frozenset({"_id"})
+
+
+
 
 def prune_private(value: Any) -> Any:
     """Recursively drop internal identifiers, review state and evidence links from a nested value.
@@ -218,26 +259,38 @@ PUBLIC_PRIVATE_GRAPH_KEYS = frozenset({
 })
 
 
-def audit_public_payload(value: Any, *, graph: bool = False, location: str = "$") -> None:
-    """Reject private keys at any depth, including arrays, before a public export is written.
-
-    This is a separate defensive gate from the projection. Graphs may retain structural node and
-    edge identifiers required to render the network, but not internal review/evidence IDs.
-    Paths in diagnostics contain only field names, never private values.
-    """
-    forbidden = PUBLIC_PRIVATE_GRAPH_KEYS if graph else PUBLIC_PRIVATE_RECORD_KEYS
+def collect_public_violations(value: Any, *, graph: bool = False, location: str = "$") -> list[str]:
+    """Collect private-field and connection-string violations without echoing private values."""
+    forbidden = (PUBLIC_PRIVATE_GRAPH_KEYS if graph else PUBLIC_PRIVATE_RECORD_KEYS) | FORBIDDEN_ANYWHERE | FORBIDDEN_WHEN_NESTED
+    problems: list[str] = []
     if isinstance(value, Mapping):
         for key, child in value.items():
             if not isinstance(key, str):
-                raise TypeError(f"non-string public field at {location}")
-            if key.casefold() in forbidden:
-                raise ValueError(f"forbidden public field at {location}.{key}")
-            if key == "project_id" and str(child).strip().casefold() != "ai26":
-                raise ValueError(f"non-AI26 project at {location}")
-            audit_public_payload(child, graph=graph, location=f"{location}.{key}")
+                problems.append(f"non-string public field at {location}")
+                continue
+            path = f"{location}.{key}"
+            # The public Networks view uses only this exact edge provenance field.
+            public_edge_url = (graph and key == "provenance" and location.startswith("$.edges[")
+                               and location.endswith("]") and isinstance(child, Mapping)
+                               and set(child) == {"source_url"} and isinstance(child["source_url"], str))
+            if key.casefold() in forbidden and not public_edge_url:
+                problems.append(f"forbidden public field at {path}")
+            if key.casefold() == "project_id" and str(child).strip().casefold() != "ai26":
+                problems.append(f"non-AI26 project at {path}")
+            problems.extend(collect_public_violations(child, graph=graph, location=path))
     elif isinstance(value, (list, tuple)):
         for index, child in enumerate(value):
-            audit_public_payload(child, graph=graph, location=f"{location}[{index}]")
+            problems.extend(collect_public_violations(child, graph=graph, location=f"{location}[{index}]"))
+    elif isinstance(value, str) and value.casefold().startswith(("mongodb://", "mongodb+srv://", "s3://", "redis://")):
+        problems.append(f"connection string must not be published at {location}")
+    return problems
+
+
+def audit_public_payload(value: Any, *, graph: bool = False, location: str = "$") -> None:
+    """Reject any violations in the emitted public payload."""
+    problems = collect_public_violations(value, graph=graph, location=location)
+    if problems:
+        raise ValueError("; ".join(problems[:10]))
 
 
 def _public_object(value: Any) -> Any:
@@ -305,7 +358,7 @@ def public_record(
     out: dict[str, Any] = {
         "schema_version": str(record.get("schema_version") or ""),
         "source_url": source_url,
-        "project_id": str(record.get("project_id") or ""),
+        "project_id": "ai26",
         "source": source_out,
         "content": _pick(content, ALLOWED_CONTENT),
         # Nested objects are reduced one by one: the allowlist chooses which analysis sections are
@@ -453,7 +506,17 @@ def _timestamp(value: Any) -> datetime | None:
 
 
 #: Stable order for round-robin selection, so a bounded export is reproducible as well as diverse.
-_PLATFORM_ORDER = ("x", "bluesky", "mastodon", "rss", "web", "arxiv", "openalex", "podcast", "unknown")
+_PLATFORM_ORDER = (
+    "x",
+    "bluesky",
+    "mastodon",
+    "rss",
+    "web",
+    "arxiv",
+    "openalex",
+    "podcast",
+    "unknown",
+)
 
 
 def platform_of(record: Mapping[str, Any]) -> str:
@@ -463,9 +526,7 @@ def platform_of(record: Mapping[str, Any]) -> str:
     return value or "unknown"
 
 
-def balanced_selection(
-    records: Sequence[Mapping[str, Any]], limit: int
-) -> list[Mapping[str, Any]]:
+def balanced_selection(records: Sequence[Mapping[str, Any]], limit: int) -> list[Mapping[str, Any]]:
     """Pick ``limit`` records spread across platforms, deterministically (#360).
 
     ``--limit`` is a test cap, and a cap must not silently turn the AI26 demo into a news reader. An
@@ -552,12 +613,24 @@ def write_bundle(
             dropped += 1
             continue
         audit_public_record(row)
-        audit_public_payload(row)
         kept.append(row)
-    if graph is not None:
-        audit_public_payload(graph, graph=True)
     if not kept:
         raise ValueError("no record survived the public allowlist; refusing to write an empty demo")
+
+    # Issue #366 (S7): prune_private reduces a payload; this proves nothing survived. The audit
+    # runs on the finished payload — every row and the graph — before a single byte is written, and
+    # refuses the whole export rather than shipping a bundle that needs a human to notice a leak.
+    leaks: list[str] = []
+    for index, row in enumerate(kept):
+        leaks.extend(collect_public_violations(row, location=f"records[{index}]"))
+    if graph is not None:
+        leaks.extend(collect_public_violations(graph, graph=True))
+    if leaks:
+        shown = "\n  ".join(leaks[:10])
+        raise ValueError(
+            f"public payload audit failed with {len(leaks)} violation(s); refusing to write the "
+            f"bundle:\n  {shown}"
+        )
 
     target.mkdir(parents=True, exist_ok=True)
     records_path = target / "records.jsonl"
@@ -601,9 +674,8 @@ def write_bundle(
         "platform_policy": (
             "All AI26 platforms present in the store are in scope for the public demo. "
             "The exporter excludes none of them; a bounded bundle is a test artifact."
-            if platforms is None else
-            "Only explicitly approved record platforms are in scope. A bounded bundle is a test artifact."
-
+            if platforms is None
+            else "Only explicitly approved record platforms are in scope. A bounded bundle is a test artifact."
         ),
         "files": files,
     }

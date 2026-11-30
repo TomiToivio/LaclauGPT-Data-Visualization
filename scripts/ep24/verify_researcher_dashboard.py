@@ -8,7 +8,7 @@ script answers those questions from the files and the process, not from the badg
     python scripts/ep24/verify_researcher_dashboard.py \
         --data-root /path/to/live_steps_1_7 \
         --served-dir /path/to/served/checkout \
-        --url http://100.115.95.109:8502
+        --url http://192.0.2.10:8502
 
 Each check prints PASS/FAIL with the evidence it used; the exit status is the number of failures, so
 it can gate a deployment. `--json` prints the same facts as a single object.
@@ -506,7 +506,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="private artifact directory the dashboard serves")
     parser.add_argument("--served-dir", type=Path, default=None,
                         help="the checkout the running service was started from")
-    parser.add_argument("--url", default=None, help="dashboard base URL, e.g. http://100.115.95.109:8502")
+    parser.add_argument("--url", default=None, help="dashboard base URL, e.g. http://192.0.2.10:8502")
     parser.add_argument("--expected-commit", default=None,
                         help="commit the deployment is supposed to be serving (prefix is enough)")
     parser.add_argument("--allowlist", choices=("auto", "research", "display"), default="auto",
