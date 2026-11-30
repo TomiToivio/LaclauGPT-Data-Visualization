@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import os
 import subprocess
 from collections.abc import Iterable, Mapping, Sequence
@@ -198,6 +199,7 @@ def public_graph(graph: Mapping[str, Any]) -> dict[str, Any]:
         out["input_truncated"] = True
     return out
 
+
 #: Keys that must never appear anywhere in a public payload, at any depth. `prune_private` removes
 #: them from the analysis section it knows about; this list is what an audit checks *after* pruning,
 #: so a payload assembled by another path — a graph, a future field, a hand-built row — is held to
@@ -228,8 +230,6 @@ FORBIDDEN_ANYWHERE = frozenset(
 FORBIDDEN_WHEN_NESTED = frozenset({"_id"})
 
 
-
-
 def prune_private(value: Any) -> Any:
     """Recursively drop internal identifiers, review state and evidence links from a nested value.
 
@@ -247,24 +247,66 @@ def prune_private(value: Any) -> Any:
 
 # A second, fail-closed check on *emitted* payloads, not just the input allowlist.
 # Graph nodes need structural IDs; record payloads must never include internal identifiers.
-PUBLIC_PRIVATE_RECORD_KEYS = PRIVATE_KEYS | frozenset({
-    "raw_capture", "raw_metadata", "source_native_ids", "media_references",
-    "provenance", "review", "review_state", "evidence", "model_runs",
-    "plugin_results", "credentials", "password", "token", "authorization",
-    "cookie", "endpoint",
-})
-PUBLIC_PRIVATE_GRAPH_KEYS = frozenset({
-    "review_status", "review_state", "review", "provenance", "provenance_id",
-    "evidence_ids", "evidence_id", "evidence", "object_id", "relation_id",
-    "codebook_refs", "metadata", "raw_capture", "raw_metadata", "source_native_ids",
-    "model_runs", "plugin_results", "credentials", "password", "token",
-    "authorization", "cookie", "endpoint",
-})
+#: An evidence/provenance handle as the pipeline writes it — `ev:` or `prov:` followed by the hex
+#: id — not the incidental substring `ev:` inside a longer word such as a title.
+PRIVATE_ID_SIGNATURE = re.compile(r"(?:^|[^a-z0-9])(?:ev|prov):[0-9a-f]{6,}")
+
+PUBLIC_PRIVATE_RECORD_KEYS = PRIVATE_KEYS | frozenset(
+    {
+        "raw_capture",
+        "raw_metadata",
+        "source_native_ids",
+        "media_references",
+        "provenance",
+        "review",
+        "review_state",
+        "evidence",
+        "model_runs",
+        "plugin_results",
+        "credentials",
+        "password",
+        "token",
+        "authorization",
+        "cookie",
+        "endpoint",
+    }
+)
+PUBLIC_PRIVATE_GRAPH_KEYS = frozenset(
+    {
+        "review_status",
+        "review_state",
+        "review",
+        "provenance",
+        "provenance_id",
+        "evidence_ids",
+        "evidence_id",
+        "evidence",
+        "object_id",
+        "relation_id",
+        "codebook_refs",
+        "metadata",
+        "raw_capture",
+        "raw_metadata",
+        "source_native_ids",
+        "model_runs",
+        "plugin_results",
+        "credentials",
+        "password",
+        "token",
+        "authorization",
+        "cookie",
+        "endpoint",
+    }
+)
 
 
 def collect_public_violations(value: Any, *, graph: bool = False, location: str = "$") -> list[str]:
     """Collect private-field and connection-string violations without echoing private values."""
-    forbidden = (PUBLIC_PRIVATE_GRAPH_KEYS if graph else PUBLIC_PRIVATE_RECORD_KEYS) | FORBIDDEN_ANYWHERE | FORBIDDEN_WHEN_NESTED
+    forbidden = (
+        (PUBLIC_PRIVATE_GRAPH_KEYS if graph else PUBLIC_PRIVATE_RECORD_KEYS)
+        | FORBIDDEN_ANYWHERE
+        | FORBIDDEN_WHEN_NESTED
+    )
     problems: list[str] = []
     if isinstance(value, Mapping):
         for key, child in value.items():
@@ -273,9 +315,15 @@ def collect_public_violations(value: Any, *, graph: bool = False, location: str 
                 continue
             path = f"{location}.{key}"
             # The public Networks view uses only this exact edge provenance field.
-            public_edge_url = (graph and key == "provenance" and location.startswith("$.edges[")
-                               and location.endswith("]") and isinstance(child, Mapping)
-                               and set(child) == {"source_url"} and isinstance(child["source_url"], str))
+            public_edge_url = (
+                graph
+                and key == "provenance"
+                and location.startswith("$.edges[")
+                and location.endswith("]")
+                and isinstance(child, Mapping)
+                and set(child) == {"source_url"}
+                and isinstance(child["source_url"], str)
+            )
             if key.casefold() in forbidden and not public_edge_url:
                 problems.append(f"forbidden public field at {path}")
             if key.casefold() == "project_id" and str(child).strip().casefold() != "ai26":
@@ -283,9 +331,16 @@ def collect_public_violations(value: Any, *, graph: bool = False, location: str 
             problems.extend(collect_public_violations(child, graph=graph, location=path))
     elif isinstance(value, (list, tuple)):
         for index, child in enumerate(value):
-            problems.extend(collect_public_violations(child, graph=graph, location=f"{location}[{index}]"))
-    elif isinstance(value, str) and value.casefold().startswith(("mongodb://", "mongodb+srv://", "s3://", "redis://")):
-        problems.append(f"connection string must not be published at {location}")
+            problems.extend(
+                collect_public_violations(child, graph=graph, location=f"{location}[{index}]")
+            )
+    elif isinstance(value, str):
+        lowered = value.casefold()
+        if lowered.startswith(("mongodb://", "mongodb+srv://", "s3://", "redis://")):
+            problems.append(f"connection string must not be published at {location}")
+        # The identifier rule lives here, once, so the write path and the audit cannot drift apart.
+        if PRIVATE_ID_SIGNATURE.search(lowered):
+            problems.append(f"private evidence or provenance identifier at {location}")
     return problems
 
 
@@ -328,11 +383,28 @@ def public_record(
     """
     nested = document.get("result")
     record: Mapping[str, Any] = nested if isinstance(nested, Mapping) else document
-    if record.get("project_id") != "ai26" or (
-        "project_id" in document and document["project_id"] != "ai26"
-    ):
-        raise ValueError("non-AI26 or unknown project scope: public export requires explicit AI26")
-    source_url = str(record.get("source_url") or "").strip()
+    # Issue #366: the scope lives on the stored record, not on the nested analysis envelope that
+    # `record` points at. Reading only the nested copy rejected every real row — the strictness was
+    # right, the path was wrong. Both are checked when both exist, and one must name AI26.
+    scopes = {
+        value
+        for value in (
+            document.get("project_id"),
+            record.get("project_id") if isinstance(record, Mapping) else None,
+        )
+        if value not in (None, "")
+    }
+    if scopes != {"ai26"}:
+        raise ValueError(
+            f"non-AI26 or unknown project scope {sorted(scopes) or ['<none>']}: "
+            "public export requires explicit AI26"
+        )
+    # Same shape rule as the scope check: the stored record carries the identity, the nested
+    # envelope carries the content. Reading identity from the nested copy dropped every real row.
+    raw_url = document.get("source_url") or (
+        record.get("source_url") if isinstance(record, Mapping) else ""
+    )
+    source_url = str(raw_url or "").strip()
     if not source_url:
         return None
     source = record.get("source")
@@ -567,9 +639,10 @@ def audit_public_record(row: Mapping[str, Any]) -> None:
         if not isinstance(value, (str, int, float, bool, type(None))):
             raise TypeError("unexpected nested public value")
         if isinstance(value, str):
-            lowered = value.casefold()
-            if any(token in lowered for token in ("mongodb://", "mongodb+srv://", "prov:", "ev:")):
-                raise ValueError("private identifier or credential signature in public value")
+            # One rule, one place: the same audit that a caller can run over a finished payload.
+            problems = collect_public_violations(value)
+            if problems:
+                raise ValueError(problems[0])
 
     def analysis_value(value: Any) -> None:
         if isinstance(value, list):
@@ -583,8 +656,11 @@ def audit_public_record(row: Mapping[str, Any]) -> None:
         else:
             scalar(value)
 
-    for name, keys in (("source", ALLOWED_SOURCE), ("content", ALLOWED_CONTENT),
-                       ("analysis", ALLOWED_ANALYSIS)):
+    for name, keys in (
+        ("source", ALLOWED_SOURCE),
+        ("content", ALLOWED_CONTENT),
+        ("analysis", ALLOWED_ANALYSIS),
+    ):
         section = row[name]
         if not isinstance(section, dict) or set(section) - set(keys):
             raise ValueError("unexpected public section fields")
@@ -731,10 +807,14 @@ def _mongo_target_from_env() -> tuple[str, str] | None:
     silently choosing a precedence can export a different store while producing valid hashes.
     Error messages intentionally disclose variable names, not URIs or credentials.
     """
-    legacy = (os.environ.get("LACLAUGPT_MONGODB_URI", "").strip(),
-              os.environ.get("LACLAUGPT_MONGODB_DATABASE", "").strip())
-    dashboard = (os.environ.get("LACLAUGPT_VIS_MONGODB_URI", "").strip(),
-                 os.environ.get("LACLAUGPT_VIS_MONGODB_DATABASE", "").strip())
+    legacy = (
+        os.environ.get("LACLAUGPT_MONGODB_URI", "").strip(),
+        os.environ.get("LACLAUGPT_MONGODB_DATABASE", "").strip(),
+    )
+    dashboard = (
+        os.environ.get("LACLAUGPT_VIS_MONGODB_URI", "").strip(),
+        os.environ.get("LACLAUGPT_VIS_MONGODB_DATABASE", "").strip(),
+    )
     if any(legacy) and not all(legacy):
         raise ValueError("incomplete LACLAUGPT_MONGODB_URI / _DATABASE pair")
     if any(dashboard) and not all(dashboard):
