@@ -23,11 +23,13 @@ usage: update_ai26_demo_release.sh --bundle DIR --root DIR [options]
   --health-url URL   readiness endpoint (default: http://127.0.0.1:8600/_stcore/health)
   --stamp VALUE      release directory name (default: manifest generated_at, sanitised)
   --manifest-sha256 HEX  trusted digest received via independent authenticated channel
+  --python CMD       interpreter used for verification (default: python3)
   --dry-run          verify and print the plan; touch nothing
   -h, --help         this message
 EOF
 }
 
+PYTHON_BIN=${PYTHON_BIN:-python3}
 BUNDLE="" ROOT="" SERVICE="ai26-demo.service" HEALTH_URL="http://127.0.0.1:8600/_stcore/health" STAMP="" DRY_RUN=0 MANIFEST_SHA=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -37,6 +39,7 @@ while [[ $# -gt 0 ]]; do
     --health-url) HEALTH_URL=${2:?}; shift 2 ;;
     --stamp) STAMP=${2:?}; shift 2 ;;
     --manifest-sha256) MANIFEST_SHA=${2:?}; shift 2 ;;
+    --python) PYTHON_BIN=${2:?}; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -44,10 +47,10 @@ while [[ $# -gt 0 ]]; do
 done
 [[ -n "$BUNDLE" && -n "$ROOT" ]] || { usage >&2; exit 2; }
 [[ -f "$BUNDLE/manifest.json" ]] || { echo "no manifest.json in $BUNDLE" >&2; exit 2; }
-command -v python3 >/dev/null || { echo "python3 is required to read the manifest" >&2; exit 2; }
+command -v "$PYTHON_BIN" >/dev/null || { echo "$PYTHON_BIN is required to read the manifest" >&2; exit 2; }
 
 # The manifest is the contract: file list, per-file sha256, record count, data-as-of, code revision.
-read -r STAMP_DEFAULT FILES <<<"$(python3 - "$BUNDLE/manifest.json" <<'PY'
+read -r STAMP_DEFAULT FILES <<<"$("$PYTHON_BIN" - "$BUNDLE/manifest.json" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1], encoding="utf-8"))
 stamp = str(m.get("generated_at") or m.get("data_as_of") or "release")
@@ -66,7 +69,7 @@ echo "release:  $STAMP"
 echo "files:    $FILES"
 
 # 1. Verify before writing anything.
-python3 - "$BUNDLE" <<'PY'
+"$PYTHON_BIN" - "$BUNDLE" <<'PY'
 import hashlib, json, sys
 from pathlib import Path
 root = Path(sys.argv[1])
@@ -92,11 +95,11 @@ if [[ -n "$MANIFEST_SHA" ]]; then
 elif [[ "$DRY_RUN" == 1 ]]; then
   VERIFY_ARGS+=(--synthetic-only)
 fi
-python3 "$VERIFY" "$BUNDLE" "${VERIFY_ARGS[@]}"
+"$PYTHON_BIN" "$VERIFY" "$BUNDLE" "${VERIFY_ARGS[@]}"
 # Independent recipient-side audit of actual bytes, even when the manifest digests match.
 # Reject a re-hashed but privacy-leaking snapshot before creating a release directory.
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-python3 "$SCRIPT_DIR/audit_ai26_demo_snapshot.py" --bundle "$BUNDLE"
+"$PYTHON_BIN" "$SCRIPT_DIR/audit_ai26_demo_snapshot.py" --bundle "$BUNDLE"
 
 TARGET="$ROOT/releases/$STAMP"
 CURRENT="$ROOT/current"
@@ -121,7 +124,7 @@ trap 'rm -rf -- "$STAGE"' EXIT
 for name in $FILES; do cp "$BUNDLE/$name" "$STAGE/$name"; done
 cp "$BUNDLE/manifest.json" "$STAGE/manifest.json"
 # Recheck staged bytes to detect changes during copy.
-python3 - "$STAGE" <<'PY_CHECK'
+"$PYTHON_BIN" - "$STAGE" <<'PY_CHECK'
 import hashlib, json, sys
 from pathlib import Path
 root = Path(sys.argv[1])
@@ -132,10 +135,10 @@ for name, expected in files.items():
     if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
         raise SystemExit("staged checksum mismatch")
 PY_CHECK
-python3 "$VERIFY" "$STAGE" "${VERIFY_ARGS[@]}"
+"$PYTHON_BIN" "$VERIFY" "$STAGE" "${VERIFY_ARGS[@]}"
 # Reject replay of an older or equal generation (rollback is a separate operation).
 if [[ -n "$PREVIOUS" && -f "$PREVIOUS/manifest.json" ]]; then
-  python3 - "$PREVIOUS" "$STAGE" <<'PY_REPLAY'
+  "$PYTHON_BIN" - "$PREVIOUS" "$STAGE" <<'PY_REPLAY'
 import json, sys
 from datetime import datetime
 from pathlib import Path
