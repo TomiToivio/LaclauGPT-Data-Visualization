@@ -1,19 +1,49 @@
-"""Opt-in Research Assistant view; only the authenticated private AI26 UI calls it."""
+"""Opt-in Cyborg Theorist view; only the authenticated private AI26 UI calls it."""
 from __future__ import annotations
 
 import os
 from uuid import uuid4
 
 from .research_assistant import (
-    Query, ResearchClient, Result, ServiceUnavailable, enabled, job_message, principal_id,
+    Query,
+    RequestReference,
+    ResearchClient,
+    Result,
+    ServiceUnavailable,
+    enabled,
+    job_message,
+    principal_id,
     status_message,
 )
+
+
+def _render_result(st, result):
+    st.caption(status_message(result))
+    if result.answer:
+        # Plain text avoids remote images/HTML in untrusted model output.
+        st.text(result.answer)
+    if result.cached:
+        st.caption(f"Cached · as of {result.answered_at or 'not reported'}")
+    if result.coverage:
+        st.text(result.coverage)
+    for evidence in result.evidence:
+        st.text(f"{evidence.kind} · {evidence.record_id} · {evidence.source_url}")
+        if evidence.excerpt:
+            st.text(evidence.excerpt)
+    if result.audit_id:
+        st.caption(f"Retrieval audit: {result.audit_id}")
+    if result.provenance:
+        st.json(result.provenance)
+    for job in result.jobs:
+        st.caption(f"{job.operation}: {job_message(job)} ({job.task_id})")
+        if job.next_attempt_at:
+            st.caption(f"Next attempt: {job.next_attempt_at}")
 
 
 def render_research_assistant(st, settings, filters):
     opted_in = os.environ.get("LACLAUGPT_VIS_RESEARCH_ASSISTANT_ENABLED") == "1"
     if settings.demo_mode or settings.project_id != "ai26" or not opted_in:
-        st.info("Private Research Assistant is disabled.")
+        st.info("Private Cyborg Theorist is disabled.")
         return
     # Streamlit OIDC identity, not an editable username or query parameter.
     try:
@@ -28,7 +58,7 @@ def render_research_assistant(st, settings, filters):
         if st.button("Sign in", key="ai26_research_login"):
             try:
                 st.login()
-            except Exception:
+            except Exception:  # noqa: BLE001 - keep provider error details private
                 st.error("Researcher authentication is not configured.")
         return
     try:
@@ -50,35 +80,33 @@ def render_research_assistant(st, settings, filters):
     if st.button("Sign out", key="ai26_research_logout"):
         st.session_state.pop(state_key, None)
         st.logout()
+    with st.expander("Reconnect to a research request"):
+        with st.form("ai26_research_reconnect"):
+            conversation_id = st.text_input("Conversation ID", max_chars=32)
+            request_id = st.text_input("Request ID", max_chars=32)
+            lookup = st.form_submit_button("Look up request")
+        if lookup:
+            state.pop("reconnected", None)
+            try:
+                reference = RequestReference(conversation_id=conversation_id, request_id=request_id)
+                state["reconnected"] = client.status(reference).model_dump(mode="json")
+            except ValueError:
+                st.warning("Each ID must contain 32 lowercase hexadecimal characters.")
+            except ServiceUnavailable:
+                st.warning("Request unavailable for this researcher.")
+        if state.get("reconnected"):
+            _render_result(st, Result.model_validate(state["reconnected"]))
     for turn in state["turns"]:
         query = Query.model_validate(turn["query"])
         with st.chat_message("user"):
             st.text(query.query)
         with st.chat_message("assistant"):
             result = Result.model_validate(turn["result"]) if turn.get("result") else None
+            st.caption(f"Conversation ID: {query.conversation_id} · Request ID: {query.request_id}")
             if result is None:
                 st.info("Submission not confirmed. Check status or retry with the same request ID.")
             else:
-                st.caption(status_message(result))
-                if result.answer:
-                    # Plain text avoids remote images/HTML in untrusted model output.
-                    st.text(result.answer)
-                if result.cached:
-                    st.caption(f"Cached · as of {result.answered_at or 'not reported'}")
-                if result.coverage:
-                    st.text(result.coverage)
-                for evidence in result.evidence:
-                    st.text(f"{evidence.kind} · {evidence.record_id} · {evidence.source_url}")
-                    if evidence.excerpt:
-                        st.text(evidence.excerpt)
-                if result.audit_id:
-                    st.caption(f"Retrieval audit: {result.audit_id}")
-                if result.provenance:
-                    st.json(result.provenance)
-                for job in result.jobs:
-                    st.caption(f"{job.operation}: {job_message(job)} ({job.task_id})")
-                    if job.next_attempt_at:
-                        st.caption(f"Next attempt: {job.next_attempt_at}")
+                _render_result(st, result)
             if st.button("Check status", key=f"status-{query.request_id}"):
                 try:
                     turn["result"] = client.status(query).model_dump(mode="json")
@@ -94,7 +122,7 @@ def render_research_assistant(st, settings, filters):
     operation = st.radio("Mode", ["research.answer", "rag.retrieve"], horizontal=True)
     language = st.selectbox("Answer language", ["auto", "fi", "en"])
     refresh = st.checkbox("Refresh instead of using cached answer")
-    if question := st.chat_input("Ask the AI26 Research Assistant", max_chars=4000):
+    if question := st.chat_input("Ask the AI26 Cyborg Theorist", max_chars=4000):
         if not question.strip():
             st.warning("Enter a research question.")
             return

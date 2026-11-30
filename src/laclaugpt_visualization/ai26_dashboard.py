@@ -1112,7 +1112,7 @@ def run() -> None:
     if os.environ.get("LACLAUGPT_VIS_RESEARCH_ASSISTANT_ENABLED") == "1":
         from laclaugpt_visualization.research_assistant_ui import render_research_assistant
 
-        tab_names.append("Research Assistant")
+        tab_names.append("Cyborg Theorist")
         renderers += (lambda: render_research_assistant(st, settings, filters),)
     tabs = st.tabs(tab_names)
     for tab, renderer in zip(tabs, renderers, strict=True):
