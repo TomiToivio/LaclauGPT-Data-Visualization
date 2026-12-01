@@ -1,4 +1,5 @@
 """Streamlit research workbench for legacy, canonical-live and hybrid data."""
+
 from __future__ import annotations
 
 import json
@@ -81,6 +82,43 @@ MODE_HELP = {
     "hybrid_research": "EP24-style evidence inspection plus current LaclauGPT discourse views.",
 }
 
+#: The structured analysis fields shown in Researcher Review. Keeping the list
+#: named means the page body does not bury the scientific surface in a large
+#: inline dictionary, and a new field is added in one visible place.
+REVIEW_ANALYSIS_FIELDS = (
+    "entities",
+    "entity_mentions",
+    "topics",
+    "classifications",
+    "formations",
+    "signifiers",
+    "nodal_points",
+    "discourses",
+    "imaginaries",
+    "us",
+    "them",
+    "frontier",
+    "affects",
+    "sentiment_labels",
+    "formula_of_populism",
+    "relations",
+    "uncertainties",
+    "abstentions",
+    "codebook_refs",
+    "memory_refs",
+    "evidence",
+)
+
+
+def _structured_analysis(row) -> dict[str, Any]:
+    """Return the structured LaclauGPT fields present on one review row.
+
+    Only fields that exist on this record are returned. That keeps an older
+    record readable without displaying twenty ``None`` values, and makes the
+    absence of a field explicit rather than inventing an empty value.
+    """
+    return {key: row.get(key) for key in REVIEW_ANALYSIS_FIELDS if key in row}
+
 
 def _load_default_frame():
     settings = get_settings()
@@ -100,7 +138,6 @@ def _load_default_frame():
             for suffix in ("*.jsonl", "*.ndjson", "*.csv", "*.json"):
                 candidates.extend(sorted(Path(root).glob(suffix)))
     return load_frame(candidates[0], settings) if candidates else None
-
 
 
 def _render_canonical_browser(settings) -> None:
@@ -133,6 +170,7 @@ def _render_canonical_browser(settings) -> None:
     )
     st.dataframe(frame[columns] if columns else frame, use_container_width=True, hide_index=True)
 
+
 def _provenance_sidebar_filters(frame):
     """Filter on safe provenance projections without changing canonical records."""
     if frame.empty:
@@ -152,11 +190,7 @@ def _provenance_sidebar_filters(frame):
     )
     for field, label in filters:
         values = sorted(
-            {
-                str(value)
-                for value in projected[field]
-                if value not in (None, "", UNKNOWN)
-            }
+            {str(value) for value in projected[field] if value not in (None, "", UNKNOWN)}
         )
         if not values:
             continue
@@ -200,6 +234,7 @@ def _sidebar_filters(frame):
 
 
 def _monitor_page(frame) -> None:
+    """Show the current view's corpus, analysis and freshness counts."""
     values = monitor(frame)
     cols = st.columns(6)
     cols[0].metric("Documents", values["documents"])
@@ -315,7 +350,6 @@ def _render_provenance(row) -> None:
             st.caption("No safe provenance events recorded for this legacy/current record.")
 
 
-
 def _render_artifacts(row: Any) -> None:
     """Render safe artifact references and fetch only after explicit user action."""
     settings = get_settings()
@@ -341,18 +375,15 @@ def _render_artifacts(row: Any) -> None:
                 st.warning(f"Artifact unavailable ({type(exc).__name__}).")
                 continue
             suffix = path.suffix.lower()
-            is_image = (
-                bool(artifact.content_type and artifact.content_type.startswith("image/"))
-                or suffix in {".png", ".jpg", ".jpeg", ".gif", ".webp"}
-            )
-            is_video = (
-                bool(artifact.content_type and artifact.content_type.startswith("video/"))
-                or suffix in {".mp4", ".webm", ".mov", ".m4v"}
-            )
-            is_audio = (
-                bool(artifact.content_type and artifact.content_type.startswith("audio/"))
-                or suffix in {".mp3", ".wav", ".m4a", ".ogg", ".flac"}
-            )
+            is_image = bool(
+                artifact.content_type and artifact.content_type.startswith("image/")
+            ) or suffix in {".png", ".jpg", ".jpeg", ".gif", ".webp"}
+            is_video = bool(
+                artifact.content_type and artifact.content_type.startswith("video/")
+            ) or suffix in {".mp4", ".webm", ".mov", ".m4v"}
+            is_audio = bool(
+                artifact.content_type and artifact.content_type.startswith("audio/")
+            ) or suffix in {".mp3", ".wav", ".m4a", ".ogg", ".flac"}
             if is_image:
                 st.image(str(path))
             elif is_video:
@@ -367,6 +398,7 @@ def _render_artifacts(row: Any) -> None:
                     mime=artifact.content_type or "application/octet-stream",
                     key=f"artifact-download-{index}-{artifact.key}",
                 )
+
 
 def _render_speech_metadata(row: Any) -> None:
     """Show a parliamentary speech as a citable source, or nothing at all (#405).
@@ -395,7 +427,8 @@ def _render_speech_metadata(row: Any) -> None:
             "session / plenary": f"{speech['occasion']['session']} · {speech['occasion']['plenary']}",
             "matter": f"{speech['matter']['id']} — {speech['matter']['title']}",
             "agenda item": f"{speech['agenda']['item']} — {speech['agenda']['title']}",
-            "official link": speech["permalink"]["url"] or f"not recorded ({speech['permalink']['state']})",
+            "official link": speech["permalink"]["url"]
+            or f"not recorded ({speech['permalink']['state']})",
         }
     )
     st.caption(speech["affiliation"]["note"])
@@ -420,6 +453,7 @@ def _render_speech_metadata(row: Any) -> None:
 
 
 def _review_page(frame) -> None:
+    """Read one canonical record in full and record a human review."""
     if frame.empty:
         st.info("No records in the current view.")
         return
@@ -484,35 +518,7 @@ def _review_page(frame) -> None:
     _render_provenance(row)
 
     st.markdown("#### New structured LaclauGPT analysis")
-    st.json(
-        {
-            key: row.get(key)
-            for key in (
-                "entities",
-                "entity_mentions",
-                "topics",
-                "classifications",
-                "formations",
-                "signifiers",
-                "nodal_points",
-                "discourses",
-                "imaginaries",
-                "us",
-                "them",
-                "frontier",
-                "affects",
-                "sentiment_labels",
-                "formula_of_populism",
-                "relations",
-                "uncertainties",
-                "abstentions",
-                "codebook_refs",
-                "memory_refs",
-                "evidence",
-            )
-            if key in row
-        }
-    )
+    st.json(_structured_analysis(row))
 
     existing = store.get(source_url) or Review(source_url=source_url)
     statuses = ["PROVISIONAL", "ACCEPTED", "REJECTED", "REVISED", "CANONICAL", "SUPERSEDED"]
@@ -528,9 +534,7 @@ def _review_page(frame) -> None:
     rerun_analysis = st.checkbox("Request analysis rerun", value=existing.rerun_analysis)
     rerun_asr = st.checkbox("Request ASR rerun", value=existing.rerun_asr)
     rerun_ocr = st.checkbox("Request OCR rerun", value=existing.rerun_ocr)
-    reprocess_media = st.checkbox(
-        "Request media reprocessing", value=existing.reprocess_media
-    )
+    reprocess_media = st.checkbox("Request media reprocessing", value=existing.reprocess_media)
     if st.button("Save review"):
         try:
             corrections = json.loads(corrections_text or "{}")
@@ -562,21 +566,19 @@ def _review_page(frame) -> None:
 
 
 def _explore_page(frame) -> None:
+    """Show timelines, label distributions and source-linked relations."""
     clock = st.selectbox(
         "Timeline clock",
         ["source", "collection", "analysis"],
         help=(
-            "Source, collection and analysis timestamps remain distinct; "
-            "no fallback is applied."
+            "Source, collection and analysis timestamps remain distinct; no fallback is applied."
         ),
         key="explore_timeline_clock",
     )
     views = explore(frame, timeline_clock=clock)
     timeline = views["timeline"]
     if timeline.empty:
-        st.info(
-            f"No recorded {clock} timestamps are available for the current Explore view."
-        )
+        st.info(f"No recorded {clock} timestamps are available for the current Explore view.")
     else:
         st.plotly_chart(
             px.line(timeline, x="period", y="documents", markers=True),
@@ -605,104 +607,171 @@ def _explore_page(frame) -> None:
     st.caption(CAVEAT)
 
 
-def _graph_explorer_page(frame) -> None:
-    """Phase-1 source/provenance/Laclau graph explorer over the shared graph contract."""
-    st.markdown("#### RDF / knowledge graph explorer")
-    st.caption(
-        "A bounded research view over the backend-neutral laclaugpt.graph.v1 contract. "
-        "Phase 1 exposes source/provenance and Laclau layers; DNA/SNA stay gated to Phase 2."
-    )
+GRAPH_EXPLORER_LAYERS = ["source", "provenance", "laclau"]
+GRAPH_EXPLORER_CLOCKS = ["source", "collection", "analysis"]
 
-    controls = st.columns([2, 1, 1, 1])
-    query = controls[0].text_input("Graph search", key="graph_search")
-    max_nodes = controls[1].number_input(
-        "Max nodes", min_value=10, max_value=1000, value=250, step=10
-    )
-    max_edges = controls[2].number_input(
-        "Max edges", min_value=10, max_value=2500, value=500, step=10
-    )
-    min_weight = controls[3].number_input(
-        "Min edge weight", min_value=0.0, value=0.0, step=0.5
-    )
 
-    temporal_enabled = st.checkbox(
+def _graph_window_controls() -> dict[str, Any]:
+    """The optional temporal window: one clock, and an inclusive ISO-8601 range.
+
+    Returns ``clock``/``start``/``end`` as ``None`` when the window is off, which is what the
+    projection treats as "no time slicing". Source, collection and analysis are different canonical
+    clocks; the view never substitutes one for another.
+    """
+    if not st.checkbox(
         "Temporal window",
         value=False,
         help=(
             "Slice the graph using one explicit recorded clock. Missing timestamps are excluded; "
             "Visualization never substitutes another clock."
         ),
-    )
-    clock = None
-    start = None
-    end = None
-    if temporal_enabled:
-        temporal_controls = st.columns([1, 2, 2])
-        clock = temporal_controls[0].selectbox(
+    ):
+        return {"clock": None, "start": None, "end": None}
+
+    columns = st.columns([1, 2, 2])
+    return {
+        "clock": columns[0].selectbox(
             "Clock",
-            ["source", "collection", "analysis"],
+            GRAPH_EXPLORER_CLOCKS,
             help="Source, collection and analysis time are distinct canonical clocks.",
-        )
-        start = temporal_controls[1].text_input(
+        ),
+        "start": columns[1].text_input(
             "Window start (ISO-8601, inclusive)",
             key="graph_temporal_start",
             placeholder="2026-09-01T00:00:00Z",
-        )
-        end = temporal_controls[2].text_input(
+        ),
+        "end": columns[2].text_input(
             "Window end (ISO-8601, inclusive)",
             key="graph_temporal_end",
             placeholder="2026-09-30T23:59:59Z",
+        ),
+    }
+
+
+def _graph_projection_controls() -> dict[str, Any]:
+    """Search text, size bounds and the temporal window, in the order the page shows them."""
+    columns = st.columns([2, 1, 1, 1])
+    controls = {
+        "query": columns[0].text_input("Graph search", key="graph_search"),
+        "max_nodes": columns[1].number_input(
+            "Max nodes", min_value=10, max_value=1000, value=250, step=10
+        ),
+        "max_edges": columns[2].number_input(
+            "Max edges", min_value=10, max_value=2500, value=500, step=10
+        ),
+        "min_weight": columns[3].number_input(
+            "Min edge weight", min_value=0.0, value=0.0, step=0.5
+        ),
+    }
+    controls |= _graph_window_controls()
+    return controls
+
+
+def _render_temporal_caption(graph) -> None:
+    """Say which clock was sliced, and how many records that clock could not place."""
+    temporal = graph.metadata.get("temporal")
+    if not temporal:
+        return
+    st.caption(
+        "Temporal graph uses "
+        f"{temporal['clock']} time only · "
+        f"{temporal['records_in_window']} records in window · "
+        f"{temporal['records_missing_timestamp']} records missing that clock. "
+        "Window boundaries are inclusive."
+    )
+
+
+def _graph_layer_filters(graph) -> tuple[list[str], list[str], list[str]]:
+    """Layer, node-type and edge-type filters, offering only the types this graph contains."""
+    columns = st.columns(3)
+    layers = columns[0].multiselect("Layers", GRAPH_EXPLORER_LAYERS, default=GRAPH_EXPLORER_LAYERS)
+    node_types = columns[1].multiselect(
+        "Node types", sorted({str(node.get("type")) for node in graph.nodes})
+    )
+    edge_types = columns[2].multiselect(
+        "Edge types", sorted({str(edge.get("type")) for edge in graph.edges})
+    )
+    return list(layers), list(node_types), list(edge_types)
+
+
+def _render_graph_metrics(graph) -> None:
+    """Four counters: what is visible, which backend produced it, and whether it was cut short."""
+    columns = st.columns(4)
+    columns[0].metric("Visible nodes", len(graph.nodes))
+    columns[1].metric("Visible edges", len(graph.edges))
+    columns[2].metric("Backend", str(graph.metadata.get("backend", "unknown")))
+    columns[3].metric("Truncated", "yes" if graph.truncated else "no")
+
+
+def _render_edge_inspector(graph) -> None:
+    """One relation at a time, with the evidence recorded for it."""
+    edges = {
+        f"{edge.get('source')} → {edge.get('target')} · {edge.get('type')}": edge
+        for edge in graph.edges
+    }
+    if not edges:
+        return
+    st.markdown("##### Evidence / provenance inspector")
+    selected = st.selectbox("Relation", list(edges), key="graph_relation")
+    st.json(evidence_for_edge(edges[selected]))
+
+
+def _render_graph_export(graph) -> None:
+    """The visible subgraph as JSON-LD, and why Turtle is not offered beside it."""
+    left, right = st.columns(2)
+    with left:
+        st.download_button(
+            "Export visible subgraph as JSON-LD",
+            data=jsonld_bytes(graph),
+            file_name="laclaugpt-subgraph.jsonld",
+            mime="application/ld+json",
+        )
+    with right:
+        st.caption(
+            "Turtle export remains provider-dependent; JSON-LD is available for every "
+            "backend-neutral graph payload."
         )
 
+
+def _graph_explorer_page(frame) -> None:
+    """Phase-1 source/provenance/Laclau graph explorer over the shared graph contract.
+
+    The flow is deliberately linear: controls → bounded projection → filters → chart → evidence →
+    export. Each stage is a small named function above, so a researcher can read the page in twenty
+    lines and change one stage without touching the others.
+    """
+    st.markdown("#### RDF / knowledge graph explorer")
+    st.caption(
+        "A bounded research view over the backend-neutral laclaugpt.graph.v1 contract. "
+        "Phase 1 exposes source/provenance and Laclau layers; DNA/SNA stay gated to Phase 2."
+    )
+
+    controls = _graph_projection_controls()
     try:
         graph = projection_envelope(
             frame,
-            max_nodes=int(max_nodes),
-            max_edges=int(max_edges),
-            clock=clock,
-            start=start,
-            end=end,
+            max_nodes=int(controls["max_nodes"]),
+            max_edges=int(controls["max_edges"]),
+            clock=controls["clock"],
+            start=controls["start"],
+            end=controls["end"],
         )
     except ValueError as exc:
         st.error(f"Temporal graph window is invalid: {exc}")
         return
 
-    temporal = graph.metadata.get("temporal")
-    if temporal:
-        st.caption(
-            "Temporal graph uses "
-            f"{temporal['clock']} time only · "
-            f"{temporal['records_in_window']} records in window · "
-            f"{temporal['records_missing_timestamp']} records missing that clock. "
-            "Window boundaries are inclusive."
-        )
-
-    node_types = sorted({str(node.get("type")) for node in graph.nodes})
-    edge_types = sorted({str(edge.get("type")) for edge in graph.edges})
-
-    filter_cols = st.columns(3)
-    selected_layers = filter_cols[0].multiselect(
-        "Layers",
-        ["source", "provenance", "laclau"],
-        default=["source", "provenance", "laclau"],
-    )
-    selected_nodes = filter_cols[1].multiselect("Node types", node_types)
-    selected_edges = filter_cols[2].multiselect("Edge types", edge_types)
-
+    _render_temporal_caption(graph)
+    layers, node_types, edge_types = _graph_layer_filters(graph)
     visible = filter_explorer_graph(
         graph,
-        query=query,
-        node_types=selected_nodes,
-        edge_types=selected_edges,
-        layers=selected_layers,
-        min_weight=float(min_weight),
+        query=controls["query"],
+        node_types=node_types,
+        edge_types=edge_types,
+        layers=layers,
+        min_weight=float(controls["min_weight"]),
     )
-    metrics = st.columns(4)
-    metrics[0].metric("Visible nodes", len(visible.nodes))
-    metrics[1].metric("Visible edges", len(visible.edges))
-    metrics[2].metric("Backend", str(visible.metadata.get("backend", "unknown")))
-    metrics[3].metric("Truncated", "yes" if visible.truncated else "no")
 
+    _render_graph_metrics(visible)
     if not visible.nodes:
         st.info("No graph nodes match the current filters.")
         return
@@ -713,34 +782,14 @@ def _graph_explorer_page(frame) -> None:
         "nodal status, hegemony, equivalence, antagonism, polarization or ideological formation."
     )
 
-    edge_lookup = {
-        f"{edge.get('source')} → {edge.get('target')} · {edge.get('type')}": edge
-        for edge in visible.edges
-    }
-    if edge_lookup:
-        st.markdown("##### Evidence / provenance inspector")
-        selected = st.selectbox("Relation", list(edge_lookup), key="graph_relation")
-        st.json(evidence_for_edge(edge_lookup[selected]))
-
-    left, right = st.columns(2)
-    with left:
-        st.download_button(
-            "Export visible subgraph as JSON-LD",
-            data=jsonld_bytes(visible),
-            file_name="laclaugpt-subgraph.jsonld",
-            mime="application/ld+json",
-        )
-    with right:
-        st.caption(
-            "Turtle export remains provider-dependent; JSON-LD is available for every "
-            "backend-neutral graph payload."
-        )
-
+    _render_edge_inspector(visible)
+    _render_graph_export(visible)
     with st.expander("Inspect graph contract payload"):
         st.json(visible.as_dict())
 
 
 def _research_data_page(frame) -> None:
+    """Show the full researcher dataframe, including legacy and provenance fields."""
     st.markdown("#### Full researcher dataframe")
     st.caption(
         "This table intentionally includes legacy EP24 aliases, intermediate stage outputs, "
@@ -750,8 +799,7 @@ def _research_data_page(frame) -> None:
     display = frame.join(provenance)
     if "provenance" in display:
         display["provenance"] = [
-            safe_provenance_events(row)
-            for row in frame.to_dict(orient="records")
+            safe_provenance_events(row) for row in frame.to_dict(orient="records")
         ]
     preferred = [
         "source_url",
@@ -793,6 +841,7 @@ def _research_data_page(frame) -> None:
 
 
 def _timeline_map_page(frame) -> None:
+    """Show the separate source/collection/analysis clocks and evidence-backed map points."""
     st.markdown("#### Timeline")
     counts = spatiotemporal_timeline_counts(frame)
     if counts.empty:
@@ -841,10 +890,13 @@ def _timeline_map_page(frame) -> None:
 
 
 def _reports_page(frame) -> None:
+    """Show generated research reports and the records they link to."""
     settings = get_settings()
     reports = load_reports(settings.data_path("reports"))
     if not reports:
-        st.info("No generated reports found under data/reports/. Markdown and JSON reports are supported.")
+        st.info(
+            "No generated reports found under data/reports/. Markdown and JSON reports are supported."
+        )
         return
     labels = [
         f"{report.date.date().isoformat() if report.date is not None else 'undated'} · {report.title}"
@@ -870,7 +922,6 @@ def _reports_page(frame) -> None:
     st.caption(
         "Generated reports are research aids and require human verification before citation as findings."
     )
-
 
 
 def _ep24_improved_page(frame) -> None:
@@ -921,7 +972,8 @@ def _ep24_improved_page(frame) -> None:
                 st.dataframe(table.head(200), use_container_width=True, hide_index=True)
                 st.plotly_chart(
                     px.bar(
-                        table.groupby(["country", field], as_index=False)["count"].sum()
+                        table.groupby(["country", field], as_index=False)["count"]
+                        .sum()
                         .sort_values("count", ascending=False)
                         .head(40),
                         x="count",
@@ -949,7 +1001,9 @@ def _ep24_improved_page(frame) -> None:
         summary = ep24_legacy_change_summary(bundle.legacy_comparison)
         st.dataframe(summary, use_container_width=True, hide_index=True)
         with st.expander("Inspect comparison rows"):
-            st.dataframe(bundle.legacy_comparison.head(1000), use_container_width=True, hide_index=True)
+            st.dataframe(
+                bundle.legacy_comparison.head(1000), use_container_width=True, hide_index=True
+            )
 
     st.markdown("#### QA / provenance")
     st.dataframe(
@@ -969,14 +1023,11 @@ def _run_ids(frame) -> set[str]:
     projected = provenance_frame(frame)
     if "run_id" not in projected:
         return set()
-    return {
-        str(value)
-        for value in projected["run_id"]
-        if value not in (None, "", UNKNOWN)
-    }
+    return {str(value) for value in projected["run_id"] if value not in (None, "", UNKNOWN)}
 
 
 def _live_status_page(frame) -> None:
+    """Show transient worker, queue and freshness status without making it research state."""
     """Best-effort transient Redis view; durable research state never depends on it."""
     settings = get_settings()
     st.markdown("#### Live worker and workflow status")
@@ -988,12 +1039,16 @@ def _live_status_page(frame) -> None:
         st.info("Live Redis status is disabled. Durable dashboard data is fully available.")
         return
     if not settings.redis_url:
-        st.warning("Live Redis status is unavailable because no private runtime Redis URL is configured.")
+        st.warning(
+            "Live Redis status is unavailable because no private runtime Redis URL is configured."
+        )
         return
     try:
         import redis
     except ImportError:
-        st.warning("Live Redis status is unavailable because the optional Redis client is not installed.")
+        st.warning(
+            "Live Redis status is unavailable because the optional Redis client is not installed."
+        )
         return
 
     try:
@@ -1004,7 +1059,9 @@ def _live_status_page(frame) -> None:
             decode_responses=False,
         )
     except ValueError:
-        st.warning("Live Redis status is unavailable because the private runtime Redis URL is invalid.")
+        st.warning(
+            "Live Redis status is unavailable because the private runtime Redis URL is invalid."
+        )
         return
 
     status = RedisOperationalStatus(
@@ -1100,7 +1157,6 @@ def _backend_capabilities() -> set[str]:
     if settings.object_backend == "s3" and settings.s3_bucket:
         capabilities.add("allas")
     return capabilities
-
 
 
 def _activate_builtin_plugin_renderers(registry) -> None:
@@ -1201,6 +1257,7 @@ def _plugin_driven_tabs(frame, mode: str):
 
 
 def _plugin_library_page(frame, mode: str) -> None:
+    """Show plugin-rendered tabs that are enabled for this deployment."""
     st.markdown("#### Plugin library")
     st.caption(
         "Visualization plugins are read-only. User-interface plugins may edit or enqueue work "
@@ -1295,7 +1352,9 @@ def _render_mode(frame, mode: str) -> None:
         labels.append("Pledge Dashboard")
         pages.append(lambda current_frame: render_pledge_dashboard(st, current_frame))
     labels.extend(["Live Status", "Plugin Library"])
-    pages.extend([_live_status_page, lambda current_frame: _plugin_library_page(current_frame, mode)])
+    pages.extend(
+        [_live_status_page, lambda current_frame: _plugin_library_page(current_frame, mode)]
+    )
     plugin_labels, plugin_pages = _plugin_driven_tabs(frame, mode)
     labels.extend(plugin_labels)
     pages.extend(plugin_pages)
@@ -1375,7 +1434,9 @@ The original LaclauGPT pipeline supported research on the **2024 European Parlia
         temp.write_bytes(uploaded.getvalue())
         frame = load_frame(temp)
     if frame is None or frame.empty:
-        st.info("Add canonical/legacy CSV or JSONL under data/, configure SQLite, or configure MongoDB.")
+        st.info(
+            "Add canonical/legacy CSV or JSONL under data/, configure SQLite, or configure MongoDB."
+        )
         return
 
     default_mode = infer_dashboard_mode(frame)
