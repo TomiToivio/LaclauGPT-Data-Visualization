@@ -55,6 +55,10 @@ from laclaugpt_visualization.spatiotemporal import (
     spatiotemporal_map_points,
     spatiotemporal_timeline_counts,
 )
+from laclaugpt_visualization.speech_presentation import (
+    speech_metadata,
+    speech_panel_allowed,
+)
 from laclaugpt_visualization.storage import (
     artifact_references,
     download_s3_object,
@@ -364,6 +368,57 @@ def _render_artifacts(row: Any) -> None:
                     key=f"artifact-download-{index}-{artifact.key}",
                 )
 
+def _render_speech_metadata(row: Any) -> None:
+    """Show a parliamentary speech as a citable source, or nothing at all (#405).
+
+    Private dashboard only: the public demo renders an approved allowlist, and a speech panel is not
+    part of it. Every absence is displayed as an absence — no permalink is assembled, and an unknown
+    affiliation stays unknown rather than being filled from the speaker's name.
+    """
+    if not speech_panel_allowed(demo_mode=get_settings().demo_mode):
+        return
+    values = row.to_dict() if hasattr(row, "to_dict") else dict(row)
+    speech = speech_metadata(values)
+    if speech is None:
+        return
+
+    st.markdown("#### Parliamentary speech")
+    party = speech["affiliation"]["party"]
+    group = speech["affiliation"]["group"]
+    st.write(
+        {
+            "speech": speech["urn"],
+            "speaker": f"{speech['speaker']['name']} ({speech['speaker']['person_id'] or 'no id'})",
+            "party (provisional)": party["display"] or "unknown",
+            "parliamentary group": group["name"] or group["id"] or "unknown",
+            "spoken at": speech["spoken_at"] or "not recorded",
+            "session / plenary": f"{speech['occasion']['session']} · {speech['occasion']['plenary']}",
+            "matter": f"{speech['matter']['id']} — {speech['matter']['title']}",
+            "agenda item": f"{speech['agenda']['item']} — {speech['agenda']['title']}",
+            "official link": speech["permalink"]["url"] or f"not recorded ({speech['permalink']['state']})",
+        }
+    )
+    st.caption(speech["affiliation"]["note"])
+    if speech["context"]["is_context_only"]:
+        st.info(f"Context only: {speech['context']['reason']}. Not part of the analysis window.")
+
+    st.markdown("##### Original Finnish text")
+    st.text(speech["original_text"] or "No original text recorded.")
+    if speech["english"]["state"] == "present":
+        st.markdown("##### English translation (derived)")
+        st.text(speech["english"]["text"])
+    elif speech["english"]["state"] == "pending":
+        st.caption("English translation pending. The Finnish text above is the evidence.")
+    else:
+        st.caption("No English translation recorded for this speech.")
+
+    if speech["chair"]:
+        st.markdown("##### Chair's procedural utterance")
+        st.text(f"{speech['chair']['name']}: {speech['chair']['text']}")
+        st.caption("This utterance belongs to the chair, not to the member above.")
+    st.caption(speech["counting"]["note"])
+
+
 def _review_page(frame) -> None:
     if frame.empty:
         st.info("No records in the current view.")
@@ -388,6 +443,7 @@ def _review_page(frame) -> None:
     row = canonical_frame[canonical_frame["source_url"] == source_url].iloc[0]
     st.subheader(row.get("summary") or row.get("human_readable_summary") or source_url)
     st.caption(f"{row.get('source_platform', '')} · {row.get('source_author', '')}")
+    _render_speech_metadata(row)
 
     researcher_report = str(row.get("human_readable_markdown") or "")
     if researcher_report:
