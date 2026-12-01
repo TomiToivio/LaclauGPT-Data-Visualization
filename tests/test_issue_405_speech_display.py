@@ -18,7 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from laclaugpt_visualization.speech_presentation import (  # noqa: E402
+from laclaugpt_visualization.speech_presentation import (
     assert_no_raw_payload,
     is_speech,
     speech_key,
