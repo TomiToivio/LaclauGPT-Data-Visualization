@@ -23,7 +23,7 @@ def test_runbook_retires_legacy_jsonl_export() -> None:
 
 
 def test_ai26_dashboard_surfaces_analysis_freshness() -> None:
-    source = (REPO_ROOT / "src" / "laclaugpt_visualization" / "ai26_dashboard.py").read_text(
+    source = (REPO_ROOT / "src" / "laclaugpt_visualization" / "ai26_monitor_page.py").read_text(
         encoding="utf-8"
     )
     assert "newest_analyzed_at" in source

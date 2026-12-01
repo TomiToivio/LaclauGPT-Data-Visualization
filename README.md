@@ -59,6 +59,57 @@ Counts, model confidence, graph degree and layout are descriptive aids. They do 
 
 The current pipeline also provides SNA visualization as an isolated downstream capability: it renders only an explicit upstream `NETWORK` product, preserves source/evidence provenance, and stays unavailable when Analysis has not supplied a stable network result. Visualization does not compute social ties, centrality, communities, or missing network structure. See `docs/PHASE1_SNA_VISUALIZATION.md`.
 
+## Where to find the dashboard code
+
+Start with the AI26 live dashboard, not the historical dashboards. The table links
+directly to the Python functions that render each tab (all under the same package).
+
+| Dashboard tab | Main implementation |
+| --- | --- |
+| Monitor | [ai26_monitor_page.py](src/laclaugpt_visualization/ai26_monitor_page.py) |
+| Explore | [ai26_explore_page.py](src/laclaugpt_visualization/ai26_explore_page.py) |
+| Networks | [ai26_network_page.py](src/laclaugpt_visualization/ai26_network_page.py) |
+| Records | [ai26_records_page.py](src/laclaugpt_visualization/ai26_records_page.py) |
+| Reports | [ai26_reports_page.py](src/laclaugpt_visualization/ai26_reports_page.py) |
+| RAG Chat | [ai26_rag_page.py](src/laclaugpt_visualization/ai26_rag_page.py) (private) |
+| Configuration | [ai26_configuration_page.py](src/laclaugpt_visualization/ai26_configuration_page.py) (private) |
+| Hermes | [ai26_hermes_page.py](src/laclaugpt_visualization/ai26_hermes_page.py) (private) |
+| Diagnostics | [ai26_diagnostics_page.py](src/laclaugpt_visualization/ai26_diagnostics_page.py) (private) |
+| Cyborg Theorist (when authorized) | [research_assistant_ui.py](src/laclaugpt_visualization/research_assistant_ui.py) |
+
+**From records to charts:** [ai26_dashboard.py](src/laclaugpt_visualization/ai26_dashboard.py)
+starts the dashboard, validates the selected deployment and loads the project-specific
+snapshot using [ai26_database.py](src/laclaugpt_visualization/ai26_database.py).
+[ai26_control.py](src/laclaugpt_visualization/ai26_control.py) handles private Redis coordination, separate from database reads and charts.
+[data.py](src/laclaugpt_visualization/data.py) and
+[canonical.py](src/laclaugpt_visualization/canonical.py) reconstruct and normalize
+canonical records. [ai26_filters.py](src/laclaugpt_visualization/ai26_filters.py)
+applies the shared sidebar selection to the loaded window. Each tab receives the
+filtered frame and renders it using its own main file, assisted by
+[canonical_explore.py](src/laclaugpt_visualization/canonical_explore.py),
+[ai26_networks.py](src/laclaugpt_visualization/ai26_networks.py) and
+[ai26_research_ux.py](src/laclaugpt_visualization/ai26_research_ux.py).
+The Networks tab contains its graph download and evidence-table logic; shared
+[canonical_export.py](src/laclaugpt_visualization/canonical_export.py) supports
+canonical exports in the generic workbench. The public demo only reads its
+approved AI26 bundle and renders Explore, Networks and Records; private export
+controls are not enabled.
+
+| Directory | Purpose |
+| --- | --- |
+| [src/laclaugpt_visualization/](src/laclaugpt_visualization/) | Active Streamlit UI, canonical data adapters, transformations, review and export helpers |
+| [src/laclaugpt_visualization/pages/](src/laclaugpt_visualization/pages/) | Generic workbench multipage entry scripts, not the live AI26 tab implementations |
+| [configs/](configs/) | Public configuration examples |
+| [scripts/](scripts/) and [deploy/](deploy/) | Launch, export, deployment and operational checks |
+| [tests/](tests/) | Synthetic fixtures and contract/regression tests |
+| [dashboards/](dashboards/) | Historical compatibility dashboards; not active AI26 entry points |
+| [docs/](docs/) | Scientific contracts, methodology and operating guides |
+
+The generic local workbench is [app.py](src/laclaugpt_visualization/app.py);
+[cli.py](src/laclaugpt_visualization/cli.py) and
+[service.py](src/laclaugpt_visualization/service.py) select the configured launch
+entry. Runtime data remains outside Git.
+
 ## Local same-machine pipeline
 
 ```bash
