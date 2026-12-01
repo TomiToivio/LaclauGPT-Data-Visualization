@@ -81,6 +81,43 @@ MODE_HELP = {
     "hybrid_research": "EP24-style evidence inspection plus current LaclauGPT discourse views.",
 }
 
+#: The structured analysis fields shown in Researcher Review. Keeping the list
+#: named means the page body does not bury the scientific surface in a large
+#: inline dictionary, and a new field is added in one visible place.
+REVIEW_ANALYSIS_FIELDS = (
+    "entities",
+    "entity_mentions",
+    "topics",
+    "classifications",
+    "formations",
+    "signifiers",
+    "nodal_points",
+    "discourses",
+    "imaginaries",
+    "us",
+    "them",
+    "frontier",
+    "affects",
+    "sentiment_labels",
+    "formula_of_populism",
+    "relations",
+    "uncertainties",
+    "abstentions",
+    "codebook_refs",
+    "memory_refs",
+    "evidence",
+)
+
+
+def _structured_analysis(row) -> dict[str, Any]:
+    """Return the structured LaclauGPT fields present on one review row.
+
+    Only fields that exist on this record are returned. That keeps an older
+    record readable without displaying twenty ``None`` values, and makes the
+    absence of a field explicit rather than inventing an empty value.
+    """
+    return {key: row.get(key) for key in REVIEW_ANALYSIS_FIELDS if key in row}
+
 
 def _load_default_frame():
     settings = get_settings()
@@ -200,6 +237,7 @@ def _sidebar_filters(frame):
 
 
 def _monitor_page(frame) -> None:
+    """Show the current view's corpus, analysis and freshness counts."""
     values = monitor(frame)
     cols = st.columns(6)
     cols[0].metric("Documents", values["documents"])
@@ -420,6 +458,7 @@ def _render_speech_metadata(row: Any) -> None:
 
 
 def _review_page(frame) -> None:
+    """Read one canonical record in full and record a human review."""
     if frame.empty:
         st.info("No records in the current view.")
         return
@@ -484,35 +523,7 @@ def _review_page(frame) -> None:
     _render_provenance(row)
 
     st.markdown("#### New structured LaclauGPT analysis")
-    st.json(
-        {
-            key: row.get(key)
-            for key in (
-                "entities",
-                "entity_mentions",
-                "topics",
-                "classifications",
-                "formations",
-                "signifiers",
-                "nodal_points",
-                "discourses",
-                "imaginaries",
-                "us",
-                "them",
-                "frontier",
-                "affects",
-                "sentiment_labels",
-                "formula_of_populism",
-                "relations",
-                "uncertainties",
-                "abstentions",
-                "codebook_refs",
-                "memory_refs",
-                "evidence",
-            )
-            if key in row
-        }
-    )
+    st.json(_structured_analysis(row))
 
     existing = store.get(source_url) or Review(source_url=source_url)
     statuses = ["PROVISIONAL", "ACCEPTED", "REJECTED", "REVISED", "CANONICAL", "SUPERSEDED"]
@@ -562,6 +573,7 @@ def _review_page(frame) -> None:
 
 
 def _explore_page(frame) -> None:
+    """Show timelines, label distributions and source-linked relations."""
     clock = st.selectbox(
         "Timeline clock",
         ["source", "collection", "analysis"],
@@ -741,6 +753,7 @@ def _graph_explorer_page(frame) -> None:
 
 
 def _research_data_page(frame) -> None:
+    """Show the full researcher dataframe, including legacy and provenance fields."""
     st.markdown("#### Full researcher dataframe")
     st.caption(
         "This table intentionally includes legacy EP24 aliases, intermediate stage outputs, "
@@ -793,6 +806,7 @@ def _research_data_page(frame) -> None:
 
 
 def _timeline_map_page(frame) -> None:
+    """Show the separate source/collection/analysis clocks and evidence-backed map points."""
     st.markdown("#### Timeline")
     counts = spatiotemporal_timeline_counts(frame)
     if counts.empty:
@@ -841,6 +855,7 @@ def _timeline_map_page(frame) -> None:
 
 
 def _reports_page(frame) -> None:
+    """Show generated research reports and the records they link to."""
     settings = get_settings()
     reports = load_reports(settings.data_path("reports"))
     if not reports:
@@ -977,6 +992,7 @@ def _run_ids(frame) -> set[str]:
 
 
 def _live_status_page(frame) -> None:
+    """Show transient worker, queue and freshness status without making it research state."""
     """Best-effort transient Redis view; durable research state never depends on it."""
     settings = get_settings()
     st.markdown("#### Live worker and workflow status")
@@ -1201,6 +1217,7 @@ def _plugin_driven_tabs(frame, mode: str):
 
 
 def _plugin_library_page(frame, mode: str) -> None:
+    """Show plugin-rendered tabs that are enabled for this deployment."""
     st.markdown("#### Plugin library")
     st.caption(
         "Visualization plugins are read-only. User-interface plugins may edit or enqueue work "
