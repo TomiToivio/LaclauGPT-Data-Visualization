@@ -187,7 +187,6 @@ def test_live_snapshot_freshness_fields_are_explicit():
 
 def test_issue165_freshness_and_count_use_canonical_durable_results(monkeypatch):
     """Frozen legacy analyzed rows must not drive the operator health indicator."""
-    from laclaugpt_visualization import ai26_dashboard
 
     now = datetime.now(UTC)
     accessed = []
@@ -238,7 +237,8 @@ def test_issue165_freshness_and_count_use_canonical_durable_results(monkeypatch)
         def close(self):
             pass
 
-    monkeypatch.setattr(ai26_dashboard, "_mongo_client", lambda settings: Client())
+    from laclaugpt_visualization import ai26_database
+    monkeypatch.setattr(ai26_database, "_mongo_client", lambda settings: Client())
     snapshot = load_ai26_snapshot(settings())
     assert snapshot.counts["analyzed"] == 127
     assert snapshot.newest_analyzed_at is not None
@@ -250,15 +250,15 @@ def test_issue165_freshness_and_count_use_canonical_durable_results(monkeypatch)
 
 
 def test_issue165_monitor_renders_only_one_freshness_indicator(monkeypatch):
-    from laclaugpt_visualization import ai26_dashboard
+    from laclaugpt_visualization import ai26_monitor_page
 
     messages = []
-    monkeypatch.setattr(ai26_dashboard.st, "caption", lambda text: messages.append(text))
-    monkeypatch.setattr(ai26_dashboard.st, "warning", lambda text: messages.append(text))
-    monkeypatch.setattr(ai26_dashboard, "monitor", lambda frame: {
+    monkeypatch.setattr(ai26_monitor_page.st, "caption", lambda text: messages.append(text))
+    monkeypatch.setattr(ai26_monitor_page.st, "warning", lambda text: messages.append(text))
+    monkeypatch.setattr(ai26_monitor_page, "monitor", lambda frame: {
         "formations": pd.DataFrame(), "signifiers": pd.DataFrame(), "actors": pd.DataFrame()
     })
-    monkeypatch.setattr(ai26_dashboard, "timeline_counts", lambda frame: pd.DataFrame())
+    monkeypatch.setattr(ai26_monitor_page, "timeline_counts", lambda frame: pd.DataFrame())
 
     class Column:
         def metric(self, label, value, help=None):
@@ -282,12 +282,12 @@ def test_issue165_monitor_renders_only_one_freshness_indicator(monkeypatch):
         def plotly_chart(self, *args, **kwargs):
             pass
 
-    monkeypatch.setattr(ai26_dashboard.st, "columns", lambda count: [Column() for _ in range(count)])
+    monkeypatch.setattr(ai26_monitor_page.st, "columns", lambda count: [Column() for _ in range(count)])
     snapshot = LiveSnapshot(
         frame=pd.DataFrame(), counts={"records": 1, "analyzed": 127, "processing": 8},
         failures=(), loaded_at=datetime.now(UTC).isoformat(), query_ms=1, page_size=100,
         newest_analyzed_at=datetime.now(UTC).isoformat(), analyzed_age_hours=0.1,
     )
-    ai26_dashboard._monitor(snapshot, pd.DataFrame())
+    ai26_monitor_page._monitor(snapshot, pd.DataFrame())
     assert sum("Analysis freshness:" in str(message) for message in messages) == 1
     assert not any("Analysis is stale" in str(message) for message in messages)
