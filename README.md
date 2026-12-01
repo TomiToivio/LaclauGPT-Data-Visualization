@@ -53,46 +53,63 @@ See [CITATION.cff](CITATION.cff) for machine-readable citation metadata and soft
 
 <!-- pages-map:start -->
 
+### Active AI26 dashboard — [ai26_dashboard.py](src/laclaugpt_visualization/ai26_dashboard.py)
+
+| Tab | Main file | What it shows |
+| --- | --- | --- |
+| Monitor | [`ai26_monitor_page.py`](src/laclaugpt_visualization/ai26_monitor_page.py) → `_monitor` | storage counts and loaded-window activity |
+| Explore | [`ai26_explore_page.py`](src/laclaugpt_visualization/ai26_explore_page.py) → `_explore` | timelines, distributions and label overlap |
+| Networks | [`ai26_network_page.py`](src/laclaugpt_visualization/ai26_network_page.py) → `_networks` | source-linked graph preview and private export |
+| Records | [`ai26_records_page.py`](src/laclaugpt_visualization/ai26_records_page.py) → `_records` | source evidence and record inspection |
+| Reports | [`ai26_reports_page.py`](src/laclaugpt_visualization/ai26_reports_page.py) → `_reports` | existing local reports and evidence links |
+| RAG Chat | [`ai26_rag_page.py`](src/laclaugpt_visualization/ai26_rag_page.py) → `_rag` | existing retrieval interface |
+| Configuration | [`ai26_configuration_page.py`](src/laclaugpt_visualization/ai26_configuration_page.py) → `_configuration` | visualization settings |
+| Hermes | [`ai26_hermes_page.py`](src/laclaugpt_visualization/ai26_hermes_page.py) → `_hermes` | existing research handoff |
+| Diagnostics | [`ai26_diagnostics_page.py`](src/laclaugpt_visualization/ai26_diagnostics_page.py) → `_diagnostics` | snapshot and service diagnostics |
+| Cyborg Theorist | [`research_assistant_ui.py`](src/laclaugpt_visualization/research_assistant_ui.py) → `render_research_assistant` | optional authorized researcher interface |
+
+The public demo mounts only Explore, Networks and Records. See the [researcher walkthrough](docs/AI26_RESEARCHER_WALKTHROUGH.md).
+
 ### The unified workbench — `laclaugpt-visualize` → `app.py`
 
 | Tab | Main file | What it shows |
 | --- | --- | --- |
-| Monitor | `src/laclaugpt_visualization/app.py` → `_monitor_page` | collection and analysis counts for the current view |
-| Researcher Review | `src/laclaugpt_visualization/app.py` → `_review_page` | one record read in full: summary, evidence, provenance, speech panel |
-| Explore | `src/laclaugpt_visualization/app.py` → `_explore_page` | label distributions and per-source drill-down |
-| Graph Explorer | `src/laclaugpt_visualization/app.py` → `_graph_explorer_page` | actor/concept networks; layout and rendering live in `graph_explorer.py` |
-| Timeline & Map | `src/laclaugpt_visualization/app.py` → `_timeline_map_page` | publication over time and geography |
-| Reports | `src/laclaugpt_visualization/app.py` → `_reports_page` | human-readable summaries and downloadable reports |
-| Research Data | `src/laclaugpt_visualization/app.py` → `_research_data_page` | the analysis products behind the charts, as tables |
-| Live Status | `src/laclaugpt_visualization/app.py` → `_live_status_page` | worker, queue and freshness status |
-| Plugin Library | `src/laclaugpt_visualization/app.py` → `_plugin_library_page` | optional plugin-rendered tabs; plugins live under `plugins/` |
-| EP24 Improved | `src/laclaugpt_visualization/app.py` → `_ep24_improved_page` | the historical EP24 view; only mounted when the project is EP24 |
+| Monitor | [`src/laclaugpt_visualization/app.py`](src/laclaugpt_visualization/app.py) → `_monitor_page` | collection and analysis counts for the current view |
+| Researcher Review | [`src/laclaugpt_visualization/app.py`](src/laclaugpt_visualization/app.py) → `_review_page` | one record read in full: summary, evidence, provenance, speech panel |
+| Explore | [`src/laclaugpt_visualization/app.py`](src/laclaugpt_visualization/app.py) → `_explore_page` | label distributions and per-source drill-down |
+| Graph Explorer | [`src/laclaugpt_visualization/app.py`](src/laclaugpt_visualization/app.py) → `_graph_explorer_page` | actor/concept networks; layout and rendering live in `graph_explorer.py` |
+| Timeline & Map | [`src/laclaugpt_visualization/app.py`](src/laclaugpt_visualization/app.py) → `_timeline_map_page` | publication over time and geography |
+| Reports | [`src/laclaugpt_visualization/app.py`](src/laclaugpt_visualization/app.py) → `_reports_page` | human-readable summaries and downloadable reports |
+| Research Data | [`src/laclaugpt_visualization/app.py`](src/laclaugpt_visualization/app.py) → `_research_data_page` | the analysis products behind the charts, as tables |
+| Live Status | [`src/laclaugpt_visualization/app.py`](src/laclaugpt_visualization/app.py) → `_live_status_page` | worker, queue and freshness status |
+| Plugin Library | [`src/laclaugpt_visualization/app.py`](src/laclaugpt_visualization/app.py) → `_plugin_library_page` | optional plugin-rendered tabs; plugin definitions live in `plugins.py` |
+| EP24 Improved | [`src/laclaugpt_visualization/app.py`](src/laclaugpt_visualization/app.py) → `_ep24_improved_page` | the historical EP24 view; only mounted when the project is EP24 |
 
 ### Separate entry points
 
 | App | Main file | What it shows |
 | --- | --- | --- |
-| AI26 dashboard | `src/laclaugpt_visualization/ai26_dashboard.py` → `run` | the Laskin AI26 dashboard (public demo and private admin profiles); its data helpers are the `ai26_*.py` modules beside it |
-| Live steps | `src/laclaugpt_visualization/live_steps_app.py` | the live step-by-step operations view |
-| EP24 reprocessed | `src/laclaugpt_visualization/ep24_reprocessed_app.py` | the EP24 reprocessing view; logic in `ep24_reprocessed.py` |
-| Multimethod Explore | `src/laclaugpt_visualization/pages/1_AI26_Multimethod_Explore.py` | Streamlit multipage: AI26 exploration |
-| DNA | `src/laclaugpt_visualization/pages/2_DNA.py` | Streamlit multipage: discourse network analysis |
-| SNA | `src/laclaugpt_visualization/pages/3_SNA.py` | Streamlit multipage: social network analysis |
-| Control Plane | `src/laclaugpt_visualization/pages/Control_Plane.py` | Streamlit multipage: local snapshots and operations |
-| Graph + Context Explorer | `src/laclaugpt_visualization/pages/Graph_Context_Explorer.py` | Streamlit multipage: graph and retrieval context side by side |
-| RDF explorer | `src/laclaugpt_visualization/pages/rdf_explorer.py` | Streamlit multipage: the RDF knowledge graph |
+| AI26 dashboard | [`src/laclaugpt_visualization/ai26_dashboard.py`](src/laclaugpt_visualization/ai26_dashboard.py) → `run` | the Laskin AI26 dashboard (public demo and private admin profiles); its data helpers are the `ai26_*.py` modules beside it |
+| Live steps | [`src/laclaugpt_visualization/live_steps_app.py`](src/laclaugpt_visualization/live_steps_app.py) | the live step-by-step operations view |
+| EP24 reprocessed | [`src/laclaugpt_visualization/ep24_reprocessed_app.py`](src/laclaugpt_visualization/ep24_reprocessed_app.py) | the EP24 reprocessing view; logic in `ep24_reprocessed.py` |
+| Multimethod Explore | [`src/laclaugpt_visualization/pages/1_AI26_Multimethod_Explore.py`](src/laclaugpt_visualization/pages/1_AI26_Multimethod_Explore.py) | Streamlit multipage: AI26 exploration |
+| DNA | [`src/laclaugpt_visualization/pages/2_DNA.py`](src/laclaugpt_visualization/pages/2_DNA.py) | Streamlit multipage: discourse network analysis |
+| SNA | [`src/laclaugpt_visualization/pages/3_SNA.py`](src/laclaugpt_visualization/pages/3_SNA.py) | Streamlit multipage: social network analysis |
+| Control Plane | [`src/laclaugpt_visualization/pages/Control_Plane.py`](src/laclaugpt_visualization/pages/Control_Plane.py) | Streamlit multipage: local snapshots and operations |
+| Graph + Context Explorer | [`src/laclaugpt_visualization/pages/Graph_Context_Explorer.py`](src/laclaugpt_visualization/pages/Graph_Context_Explorer.py) | Streamlit multipage: graph and retrieval context side by side |
+| RDF explorer | [`src/laclaugpt_visualization/pages/rdf_explorer.py`](src/laclaugpt_visualization/pages/rdf_explorer.py) | Streamlit multipage: the RDF knowledge graph |
 
 ### Where things are
 
 | Directory | What lives there |
 | --- | --- |
-| `src/laclaugpt_visualization/` | The application: `app.py` mounts the tabs, `ai26_dashboard.py` is the Laskin dashboard, and one module per concern (data access, filtering, charts, export) |
-| `src/laclaugpt_visualization/pages/` | Streamlit multipage entry points, each started by Streamlit itself |
-| `src/laclaugpt_visualization/ai26_graph_assets/` | Static assets the AI26 graph views embed |
-| `scripts/` | Deployment, release and verification scripts (not imported by the app) |
-| `tests/` | Regression and contract tests, including the isolation guards |
-| `docs/` | Researcher-facing notes: methods, acceptance records, operational guides |
-| `tools/` | Repository maintenance commands, e.g. `pages_map.py` |
+| [`src/laclaugpt_visualization/`](src/laclaugpt_visualization/) | The application: `app.py` mounts the tabs, `ai26_dashboard.py` is the Laskin dashboard, and one module per concern (data access, filtering, charts, export) |
+| [`src/laclaugpt_visualization/pages/`](src/laclaugpt_visualization/pages/) | Streamlit multipage entry points, each started by Streamlit itself |
+| [`src/laclaugpt_visualization/ai26_graph_assets/`](src/laclaugpt_visualization/ai26_graph_assets/) | Static assets the AI26 graph views embed |
+| [`scripts/`](scripts/) | Deployment, release and verification scripts (not imported by the app) |
+| [`tests/`](tests/) | Regression and contract tests, including the isolation guards |
+| [`docs/`](docs/) | Researcher-facing notes: methods, acceptance records, operational guides |
+| [`tools/`](tools/) | Repository maintenance commands, e.g. `pages_map.py` |
 
 Shared code stays out of the pages: data access in `data.py` and `canonical.py`, filtering in `filter_frame`, configuration in `config.py`, deployment in `admin_profile.py` and the `scripts/` directory, and historical EP24 compatibility in the `ep24_*.py` modules.
 

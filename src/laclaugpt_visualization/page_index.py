@@ -85,7 +85,7 @@ WORKBENCH: tuple[Page, ...] = (
         "Plugin Library",
         f"{PACKAGE}/app.py",
         "_plugin_library_page",
-        "optional plugin-rendered tabs; plugins live under `plugins/`",
+        "optional plugin-rendered tabs; plugin definitions live in `plugins.py`",
     ),
     Page(
         "EP24 Improved",
@@ -93,6 +93,20 @@ WORKBENCH: tuple[Page, ...] = (
         "_ep24_improved_page",
         "the historical EP24 view; only mounted when the project is EP24",
     ),
+)
+
+#: Active AI26 dashboard pages. These are implementations, not separate launch scripts.
+AI26_PAGES: tuple[Page, ...] = (
+    Page("Monitor", f"{PACKAGE}/ai26_monitor_page.py", "_monitor", "storage counts and loaded-window activity"),
+    Page("Explore", f"{PACKAGE}/ai26_explore_page.py", "_explore", "timelines, distributions and label overlap"),
+    Page("Networks", f"{PACKAGE}/ai26_network_page.py", "_networks", "source-linked graph preview and private export"),
+    Page("Records", f"{PACKAGE}/ai26_records_page.py", "_records", "source evidence and record inspection"),
+    Page("Reports", f"{PACKAGE}/ai26_reports_page.py", "_reports", "existing local reports and evidence links"),
+    Page("RAG Chat", f"{PACKAGE}/ai26_rag_page.py", "_rag", "existing retrieval interface"),
+    Page("Configuration", f"{PACKAGE}/ai26_configuration_page.py", "_configuration", "visualization settings"),
+    Page("Hermes", f"{PACKAGE}/ai26_hermes_page.py", "_hermes", "existing research handoff"),
+    Page("Diagnostics", f"{PACKAGE}/ai26_diagnostics_page.py", "_diagnostics", "snapshot and service diagnostics"),
+    Page("Cyborg Theorist", f"{PACKAGE}/research_assistant_ui.py", "render_research_assistant", "optional authorized researcher interface"),
 )
 
 #: Separate Streamlit entry points, each started on its own.
@@ -160,7 +174,7 @@ DIRECTORY_GUIDE: tuple[tuple[str, str], ...] = (
 
 
 def all_pages() -> tuple[Page, ...]:
-    return WORKBENCH + STANDALONE
+    return AI26_PAGES + WORKBENCH + STANDALONE
 
 
 def render_markdown() -> str:
@@ -168,13 +182,26 @@ def render_markdown() -> str:
     lines = [
         START_MARKER,
         "",
+        "### Active AI26 dashboard — [ai26_dashboard.py](src/laclaugpt_visualization/ai26_dashboard.py)",
+        "",
+        "| Tab | Main file | What it shows |",
+        "| --- | --- | --- |",
+    ]
+    lines += [
+        f"| {page.label} | [`{page.file.split('/')[-1]}`]({page.file}) → `{page.entry}` | {page.purpose} |"
+        for page in AI26_PAGES
+    ]
+    lines += [
+        "",
+        "The public demo mounts only Explore, Networks and Records. See the [researcher walkthrough](docs/AI26_RESEARCHER_WALKTHROUGH.md).",
+        "",
         "### The unified workbench — `laclaugpt-visualize` → `app.py`",
         "",
         "| Tab | Main file | What it shows |",
         "| --- | --- | --- |",
     ]
     lines += [
-        f"| {page.label} | `{page.file}` → `{page.entry}` | {page.purpose} |" for page in WORKBENCH
+        f"| {page.label} | [`{page.file}`]({page.file}) → `{page.entry}` | {page.purpose} |" for page in WORKBENCH
     ]
     lines += [
         "",
@@ -185,7 +212,7 @@ def render_markdown() -> str:
     ]
     for page in STANDALONE:
         entry = f" → `{page.entry}`" if page.entry else ""
-        lines.append(f"| {page.label} | `{page.file}`{entry} | {page.purpose} |")
+        lines.append(f"| {page.label} | [`{page.file}`]({page.file}){entry} | {page.purpose} |")
     lines += [
         "",
         "### Where things are",
@@ -193,7 +220,7 @@ def render_markdown() -> str:
         "| Directory | What lives there |",
         "| --- | --- |",
     ]
-    lines += [f"| `{path}` | {purpose} |" for path, purpose in DIRECTORY_GUIDE]
+    lines += [f"| [`{path}`]({path}) | {purpose} |" for path, purpose in DIRECTORY_GUIDE]
     lines += [
         "",
         (
