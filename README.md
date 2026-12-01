@@ -4,6 +4,8 @@
 
 [![DOI](https://zenodo.org/badge/github/1371783398.svg)](https://doi.org/10.5281/zenodo.24715116)
 
+[![Read the paper](https://img.shields.io/badge/Publication-Read%20the%20paper-blue)](https://hrcak.srce.hr/352155)
+
 ## Software citation and archival
 
 LaclauGPT releases are archived in Zenodo.
