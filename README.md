@@ -2,6 +2,15 @@
 
 [![tests](https://github.com/TomiToivio/LaclauGPT-Data-Visualization/actions/workflows/tests.yml/badge.svg)](https://github.com/TomiToivio/LaclauGPT-Data-Visualization/actions/workflows/tests.yml)
 
+[![DOI](https://zenodo.org/badge/github/1371783398.svg)](https://doi.org/10.5281/zenodo.24715116)
+
+## Software citation and archival
+
+LaclauGPT releases are archived in Zenodo.
+
+- Software DOI: https://doi.org/10.5281/zenodo.24715116
+- Citation metadata: [CITATION.cff](CITATION.cff)
+
 Explore and review canonical research results using dashboards, charts and network views. Visualization does not collect sources or generate new scientific classifications.
 
 ## Research projects
