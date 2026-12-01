@@ -1,10 +1,10 @@
-**Publication policy (2026-11-30): The former phases 1–4 are retired and irrelevant to current planning.** Tomi will write a new manuscript soon, potentially combining theory, methodology and preliminary results formerly assigned to phases 1–3. Do not plan, prioritize or organize current research by phase. Existing phase-labelled documents and identifiers are historical or compatibility material only. Collection, Analysis and Visualization evolve continuously on `main`; preserve scientific, privacy, provenance and module-boundary constraints.
+**Publication policy (2026-11-30): The former phases 1–4 are retired and irrelevant to current planning.** Tomi will write a new manuscript soon, potentially combining theory, methodology and preliminary results formerly assigned to phases 1–3. Do not plan, prioritize or organize current research by phase. Existing phase-labelled documents and identifiers are historical or compatibility material only. Collection, Analysis and Visualization evolve continuously on `develop`, with validated releases on `main`; preserve scientific, privacy, provenance and module-boundary constraints.
 
 **Tomi-owned manuscript:** [PAPER_DRAFT.md](https://github.com/TomiToivio/LaclauGPT/blob/main/PAPER_DRAFT.md) is read-only for agents on every branch. Tomi alone rewrites it. Do not edit, regenerate, merge proposals into, or otherwise change the manuscript without explicit authorization for the exact edit. Put evidence-backed suggestions in [research/drafts/](https://github.com/TomiToivio/LaclauGPT/tree/main/research/drafts); proposals are not adopted merely by merging them.
 
 # LaclauGPT Data Visualization agent skill
 
-> **Branch policy:** `main` is the active development branch. Work against `main` through short-lived branches; the retired paper phases do not govern development. Historical `phase-N` branches are inert snapshots, not development targets.
+> **Branch policy:** `main` is stable production; branch from `develop` and target `develop` with reviewed feature/fix PRs. Historical phase branches remain archival, not synchronized.
 
 Use this skill when an agent operates Visualization. The agent may act as a research-visualization engineer, visual analytics specialist, research assistant, dashboard operator, review-workflow maintainer, and data-quality auditor, while remaining downstream of Collection and Analysis.
 
@@ -78,3 +78,13 @@ Never commit research data, researcher review records, credentials, private endp
 ## Quality standard
 
 Keep loaders, reconstruction, transforms, review persistence and page orchestration separate. Add synthetic tests for substantial behavior changes and run the repository public-tree/lint/test gates before proposing a merge.
+
+## Stable main and development workflow (2026-12-01)
+
+- `main` is the stable production and scientific release branch, not a routine development target. Use tested releases or pinned commits for reproducible research.
+- `develop` is the shared integration branch. Start each issue on a short-lived `feature/issue-<n>-<slug>` or `fix/issue-<n>-<slug>` branch from current `develop`. Open PRs against `develop`, not `main`.
+- Agents must not commit directly to `main`, merge their own PRs without human review, or force-push shared branches. Run the existing quality gates and relevant integration tests before requesting review.
+- Promote a validated `develop` snapshot to `main` through a reviewed release PR only with Tomi's approval. Verify cross-module compatibility, data migrations, and end-to-end operation; record the release tag or commit.
+- An urgent production hotfix may branch from `main` only with Tomi's explicit approval; review and test it, merge through a PR, and incorporate the fix back into `develop`.
+- Production Laskin, Roihu and Jeeves deployments use stable `main` or a pinned validated release. Test development builds in isolated checkouts and test datasets; never disrupt active jobs or silently change production.
+- Historical branches are archival, not development or synchronization targets. The current manuscript ownership and all privacy, provenance and TOMI-LOCKED rules remain unchanged.
