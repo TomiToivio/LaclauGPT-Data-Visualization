@@ -20,6 +20,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from laclaugpt_visualization import demo_provenance
 from laclaugpt_visualization.ai26_research_ux import (
     chart_style,
     render_corpus_charts,
@@ -997,8 +998,16 @@ def run_demo(settings: Settings) -> None:
     if frame is None or frame.empty:
         st.error("No demo bundle loaded. Set LACLAUGPT_VIS_DEMO_BUNDLE to the approved bundle.")
         return
+    bundle_file = demo_provenance.records_file(
+        settings.demo_bundle, settings.data_dir / "demo"
+    )
+    provenance = demo_provenance.read_bundle_provenance(bundle_file)
+    for message in demo_provenance.provenance_warnings(
+        provenance, loaded=len(frame), declared_as_of=settings.demo_as_of
+    ):
+        st.warning(message)
     st.info(
-        f"Demo data: {len(frame)} records · data as of {settings.demo_as_of or 'not recorded'} · "
+        f"Demo data: {demo_provenance.provenance_line(provenance, loaded=len(frame))} · "
         "DNA and SNA are experimental Phase 2 products"
     )
     frame = public_demo_frame(frame)
@@ -1030,12 +1039,7 @@ def _demo_frame(settings: Settings) -> pd.DataFrame | None:
     one this function wants. A directory that does not contain ``records.jsonl`` is still a
     missing bundle, never a reason to read somewhere else.
     """
-    if settings.demo_bundle:
-        bundle = Path(settings.demo_bundle)
-        if bundle.is_dir():
-            bundle = bundle / "records.jsonl"
-    else:
-        bundle = settings.data_dir / "demo" / "records.jsonl"
+    bundle = demo_provenance.records_file(settings.demo_bundle, settings.data_dir / "demo")
     if not bundle.is_file():
         return None
     try:
