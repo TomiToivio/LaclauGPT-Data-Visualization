@@ -452,37 +452,44 @@ def _render_speech_metadata(row: Any) -> None:
     st.caption(speech["counting"]["note"])
 
 
-def _review_page(frame) -> None:
-    """Read one canonical record in full and record a human review."""
+REVIEW_STATUSES = ["PROVISIONAL", "ACCEPTED", "REJECTED", "REVISED", "CANONICAL", "SUPERSEDED"]
+
+
+def _review_row(frame):
+    """The record the researcher selected, or ``None`` when this view has nothing reviewable.
+
+    Review is a Phase 1 surface: Phase 0 compatibility rows are read-only inspection, and saying so is
+    better than showing an empty form whose save button cannot work.
+    """
     if frame.empty:
         st.info("No records in the current view.")
-        return
+        return None
 
-    canonical_mask = frame.apply(
-        lambda item: canonical_review_source_url(item.to_dict()) is not None,
-        axis=1,
-    )
-    canonical_frame = frame.loc[canonical_mask]
-    if canonical_frame.empty:
+    canonical = frame.loc[
+        frame.apply(lambda item: canonical_review_source_url(item.to_dict()) is not None, axis=1)
+    ]
+    if canonical.empty:
         st.info(
             "Researcher Review is available only for canonical Phase 1 records. "
             "Phase 0 inspection remains read-only."
         )
-        return
+        return None
 
-    settings = get_settings()
-    store = SQLiteReviewStore(settings.data_path("database", "reviews.sqlite3"))
-    options = canonical_frame["source_url"].fillna("").astype(str).tolist()
+    options = canonical["source_url"].fillna("").astype(str).tolist()
     source_url = st.selectbox("Record", options)
-    row = canonical_frame[canonical_frame["source_url"] == source_url].iloc[0]
-    st.subheader(row.get("summary") or row.get("human_readable_summary") or source_url)
-    st.caption(f"{row.get('source_platform', '')} · {row.get('source_author', '')}")
-    _render_speech_metadata(row)
+    return canonical[canonical["source_url"] == source_url].iloc[0]
 
-    researcher_report = str(row.get("human_readable_markdown") or "")
-    if researcher_report:
+
+def _render_record_evidence(row) -> None:
+    """What was collected and what the models produced: report, transcript, OCR, frames, artefacts.
+
+    These are shown in the order the pipeline produces them, each under its own heading, so a reviewer
+    can see which modality a claim came from rather than reading one merged blob.
+    """
+    report = str(row.get("human_readable_markdown") or "")
+    if report:
         st.markdown("#### Human-readable research report")
-        st.markdown(researcher_report)
+        st.markdown(report)
 
     st.markdown("#### Whisper / ASR transcript")
     st.text(row.get("whisper_transcript") or row.get("transcript") or "No transcript")
@@ -497,6 +504,13 @@ def _review_page(frame) -> None:
         st.write(row.get("frame_analysis") or row.get("frames"))
     _render_artifacts(row)
 
+
+def _render_record_internals(row) -> None:
+    """Legacy aliases, the raw capture, intermediate outputs, provenance and the structured analysis.
+
+    This is the inspection half of the page: everything a reviewer needs to check a claim against its
+    source, kept behind headings and expanders so it does not crowd out the analysis itself.
+    """
     legacy_values = _nonempty_legacy(row)
     st.markdown("#### Legacy researcher fields")
     if legacy_values:
@@ -520,9 +534,16 @@ def _review_page(frame) -> None:
     st.markdown("#### New structured LaclauGPT analysis")
     st.json(_structured_analysis(row))
 
-    existing = store.get(source_url) or Review(source_url=source_url)
-    statuses = ["PROVISIONAL", "ACCEPTED", "REJECTED", "REVISED", "CANONICAL", "SUPERSEDED"]
-    status = st.selectbox("Review status", statuses, index=statuses.index(existing.status))
+
+def _render_review_form(*, source_url: str, row, existing: Review, store) -> None:
+    """The review form, its validation, and the save.
+
+    ``review_version`` is incremented rather than overwritten, so a saved review records how many times a
+    researcher changed their mind about a record — that history is evidence in its own right.
+    """
+    status = st.selectbox(
+        "Review status", REVIEW_STATUSES, index=REVIEW_STATUSES.index(existing.status)
+    )
     note = st.text_area("Researcher note", value=existing.note)
     corrections_text = st.text_area(
         "Corrections (JSON object)",
@@ -535,34 +556,61 @@ def _review_page(frame) -> None:
     rerun_asr = st.checkbox("Request ASR rerun", value=existing.rerun_asr)
     rerun_ocr = st.checkbox("Request OCR rerun", value=existing.rerun_ocr)
     reprocess_media = st.checkbox("Request media reprocessing", value=existing.reprocess_media)
-    if st.button("Save review"):
-        try:
-            corrections = json.loads(corrections_text or "{}")
-            if not isinstance(corrections, dict):
-                raise TypeError("Corrections must be a JSON object.")
-        except (json.JSONDecodeError, TypeError) as exc:
-            st.error(f"Review not saved: {exc}")
-            return
 
-        review = Review(
-            source_url=source_url,
-            reviewer=existing.reviewer,
-            status=status,
-            note=note,
-            dubious=dubious,
-            exclude=exclude,
-            wrong_language=wrong_language,
-            corrections=corrections,
-            rerun_analysis=rerun_analysis,
-            rerun_asr=rerun_asr,
-            rerun_ocr=rerun_ocr,
-            reprocess_media=reprocess_media,
-            split_request=existing.split_request,
-            cut_request=existing.cut_request,
-            review_version=existing.review_version + 1,
-        )
-        save_canonical_review(row.to_dict(), review, store)
-        st.success("Review saved to the private local review store.")
+    if not st.button("Save review"):
+        return
+    try:
+        corrections = json.loads(corrections_text or "{}")
+        if not isinstance(corrections, dict):
+            raise TypeError("Corrections must be a JSON object.")
+    except (json.JSONDecodeError, TypeError) as exc:
+        st.error(f"Review not saved: {exc}")
+        return
+
+    review = Review(
+        source_url=source_url,
+        reviewer=existing.reviewer,
+        status=status,
+        note=note,
+        dubious=dubious,
+        exclude=exclude,
+        wrong_language=wrong_language,
+        corrections=corrections,
+        rerun_analysis=rerun_analysis,
+        rerun_asr=rerun_asr,
+        rerun_ocr=rerun_ocr,
+        reprocess_media=reprocess_media,
+        split_request=existing.split_request,
+        cut_request=existing.cut_request,
+        review_version=existing.review_version + 1,
+    )
+    save_canonical_review(row.to_dict(), review, store)
+    st.success("Review saved to the private local review store.")
+
+
+def _review_page(frame) -> None:
+    """Read one canonical record in full and record a human review.
+
+    The page is four stages in order: pick a record, read the evidence, inspect the internals, write the
+    review. Each stage is a named function above, so a researcher changing what the review form asks for
+    never has to read the evidence rendering to do it.
+    """
+    row = _review_row(frame)
+    if row is None:
+        return
+
+    settings = get_settings()
+    store = SQLiteReviewStore(settings.data_path("database", "reviews.sqlite3"))
+    source_url = str(row.get("source_url") or "")
+    st.subheader(row.get("summary") or row.get("human_readable_summary") or source_url)
+    st.caption(f"{row.get('source_platform', '')} · {row.get('source_author', '')}")
+    _render_speech_metadata(row)
+
+    _render_record_evidence(row)
+    _render_record_internals(row)
+
+    existing = store.get(source_url) or Review(source_url=source_url)
+    _render_review_form(source_url=source_url, row=row, existing=existing, store=store)
 
 
 def _explore_page(frame) -> None:
