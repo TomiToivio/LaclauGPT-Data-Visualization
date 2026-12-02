@@ -1,0 +1,57 @@
+cff-version: 1.2.0
+title: "LaclauGPT: Data Visualization"
+message: "If you use LaclauGPT Data Visualization in your research, please cite the following publication."
+type: software
+
+authors:
+  - given-names: Tomi
+    family-names: Toivio
+    email: tomi.toivio@helsinki.fi
+    affiliation: University of Helsinki
+    orcid: "https://orcid.org/0000-0002-1335-0478"
+
+repository-code: "https://github.com/TomiToivio/LaclauGPT-Data-Visualization"
+url: "https://tomitoivio.github.io/LaclauGPT/"
+
+abstract: >-
+  LaclauGPT Data Visualization is the data visualization
+  component of LaclauGPT, an open-source social data
+  science framework for computational discourse analysis
+  based on Ernesto Laclau's discourse theory.
+
+  It provides interactive research dashboards, exploratory
+  data analysis tools, statistical visualizations and
+  network visualizations for interpreting the results of
+  large language model-based discourse analysis.
+
+  It supports the exploration of signifiers, nodal points,
+  demands, political subjects, discourse networks, social
+  networks and their temporal dynamics.
+
+  The framework connects computational analysis with
+  qualitative interpretation, emphasizing human-readable
+  research results, explainability, source provenance,
+  reproducibility and human validation.
+
+keywords:
+  - data visualization
+  - exploratory data analysis
+  - interactive dashboards
+  - discourse analysis
+  - computational discourse analysis
+  - discourse theory
+  - Ernesto Laclau
+  - social data science
+  - computational social science
+  - discourse network analysis
+  - social network analysis
+  - network visualization
+  - knowledge graphs
+  - large language models
+  - political science
+  - research software
+
+license: CC0-1.0
+version: "0.1.0"
+date-released: "2026-12-01"
+doi: "10.5281/zenodo.24715117"

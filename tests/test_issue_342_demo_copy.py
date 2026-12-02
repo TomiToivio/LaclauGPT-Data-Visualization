@@ -75,7 +75,10 @@ def test_a_record_without_identity_or_text_is_dropped() -> None:
     from scripts.export_ai26_demo_bundle import public_record
 
     anonymous = _stored()
-    anonymous["result"].pop("source_url")
+    # Issue #366: the stored record carries the identity, the nested envelope carries the content,
+    # so "no identity" means neither level names a URL.
+    anonymous["result"].pop("source_url", None)
+    anonymous.pop("source_url", None)
     assert public_record(anonymous) is None
 
     empty = _stored()
@@ -153,8 +156,15 @@ def test_the_public_graph_keeps_endpoints_but_drops_provenance_and_review_state(
     serialized = json.dumps(public, sort_keys=True)
     assert public["project_id"] == "ai26"
     assert public["nodes"][0]["label"] == "Synthetic actor"
-    assert public["edges"][0]["provenance"] == {"source_url": "https://example.test/post/1"}
-    for leaked in ("evidence:private", "prov:private", "reviewed", "private-snapshot", "must not travel"):
+    assert public["edges"][0]["source_url"] == "https://example.test/post/1"
+    assert "provenance" not in public["edges"][0]
+    for leaked in (
+        "evidence:private",
+        "prov:private",
+        "reviewed",
+        "private-snapshot",
+        "must not travel",
+    ):
         assert leaked not in serialized, leaked
 
 

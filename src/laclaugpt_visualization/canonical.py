@@ -178,20 +178,15 @@ def _legacy_scalar(value: Any) -> Any:
     return value
 
 
-def flatten_canonical(record: dict[str, Any]) -> dict[str, Any]:
-    """Flatten canonical data while retaining old dashboard/dataframe field names."""
-    record = reconstruct_canonical(record)
-    raw_capture = record["raw_capture"]
-    source = record["source"]
+def _content_view(record: dict[str, Any]) -> dict[str, Any]:
+    """Everything the row says about the material itself: text, transcripts, OCR, frames, media.
+
+    Split out of `flatten_canonical` because it is the part a researcher most often needs to follow:
+    where does `transcript` come from, and why does `translated_text` sometimes fall back to the
+    content field. Keeping it here means that question has one answer in one place.
+    """
     content = record["content"]
     intermediate = record["intermediate"]
-    evidence = record["evidence"]
-    analysis = record["analysis"]
-    human = record["human_readable"]
-    review = record["review"]
-    provenance = record["provenance"]
-    legacy = dict(record["legacy"])
-
     transcripts = _list(content.get("transcripts"))
     transcript = "\n".join(_text_items(transcripts)) or str(content.get("text") or "")
     whisper_language = next(
@@ -216,7 +211,26 @@ def flatten_canonical(record: dict[str, Any]) -> dict[str, Any]:
     media = _list(content.get("media_references"))
     files = _list(content.get("file_references"))
 
-    source_url = str(record.get("source_url") or "")
+    return {
+        "transcript": transcript,
+        "whisper_language": whisper_language,
+        "whisper_translated": whisper_translated,
+        "ocr": ocr,
+        "ocr_rows": ocr_rows,
+        "frames": frames,
+        "frame_analysis": frame_analysis,
+        "media": media,
+        "files": files,
+    }
+
+
+def _analysis_view(analysis: dict[str, Any], provenance: list[Any]) -> dict[str, Any]:
+    """The analysis fields the row exposes, plus the timestamp every dashboard sorts by.
+
+    `analysis_timestamp` falls back to the last provenance entry because a record analysed before the
+    field existed still has a time — and a chart that cannot place a record is a chart that lies about
+    its coverage.
+    """
     analysis_timestamp = analysis.get("completed_at") or analysis.get("started_at") or ""
     if not analysis_timestamp and provenance:
         last = provenance[-1]
@@ -226,6 +240,50 @@ def flatten_canonical(record: dict[str, Any]) -> dict[str, Any]:
     entities = _labels(analysis.get("entities", []))
     topics = _labels(analysis.get("topics", []))
     sentiments = _labels(analysis.get("sentiments", []))
+    return {
+        "analysis_timestamp": analysis_timestamp,
+        "entities": entities,
+        "topics": topics,
+        "sentiments": sentiments,
+    }
+
+
+def flatten_canonical(record: dict[str, Any]) -> dict[str, Any]:
+    """Flatten canonical data while retaining old dashboard/dataframe field names.
+
+    Three steps, in order: read the sections, build the canonical row, then fill the historical
+    aliases that older pages and exports still read. The aliases never overwrite a canonical value.
+    """
+    record = reconstruct_canonical(record)
+    raw_capture = record["raw_capture"]
+    source = record["source"]
+    content = record["content"]
+    intermediate = record["intermediate"]
+    evidence = record["evidence"]
+    analysis = record["analysis"]
+    human = record["human_readable"]
+    review = record["review"]
+    provenance = record["provenance"]
+    legacy = dict(record["legacy"])
+
+    content_view = _content_view(record)
+    transcript = content_view["transcript"]
+    whisper_language = content_view["whisper_language"]
+    whisper_translated = content_view["whisper_translated"]
+    ocr = content_view["ocr"]
+    ocr_rows = content_view["ocr_rows"]
+    frames = content_view["frames"]
+    frame_analysis = content_view["frame_analysis"]
+    media = content_view["media"]
+    files = content_view["files"]
+
+    analysis_view = _analysis_view(analysis, provenance)
+    analysis_timestamp = analysis_view["analysis_timestamp"]
+    entities = analysis_view["entities"]
+    topics = analysis_view["topics"]
+    sentiments = analysis_view["sentiments"]
+
+    source_url = str(record.get("source_url") or "")
     formula = analysis.get("formula_of_populism")
     native_ids = record.get("source_native_ids", {})
     object_ref = next(

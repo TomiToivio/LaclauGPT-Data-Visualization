@@ -90,7 +90,8 @@ def test_freshness_chooses_latest_from_mixed_epoch_and_datetime(monkeypatch):
         def close(self):
             pass
 
-    monkeypatch.setattr(ai26_dashboard, "_mongo_client", lambda _: Client())
+    from laclaugpt_visualization import ai26_database
+    monkeypatch.setattr(ai26_database, "_mongo_client", lambda _: Client())
     cfg = Settings(_env_file=None, project_id="ai26", mongodb_uri="mongodb://example.invalid")
     snapshot = ai26_dashboard.load_ai26_snapshot(cfg)
     assert snapshot.counts["analyzed"] == 2

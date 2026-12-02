@@ -1,28 +1,186 @@
 # LaclauGPT Data Visualization
 
-> [!IMPORTANT]
-> **Continuous software development; research phases apply to papers only.** This repository's `main` branch maintains the current AI26 implementation. AI26 is the default and only project developed here. EP24, Hungary26 and Brazil26 are moving to separate project repositories. Historical compatibility code may remain, but it is dormant and must not drive new architecture or defaults. Human-readable/project-publication versions belong in the legacy EP24 or other project-specific repositories; this repository currently prioritizes machine-readable canonical data, reproducibility and live AI26 operations over human-readable reports or legacy dashboards.
-
-> [!IMPORTANT]
-> **Development branch:** `main`. Historical `phase-N` branches are archival/compatibility references, not development stages or synchronization targets.
-
-> **Development policy:** Research phases describe scientific papers only. Collection, Analysis and Visualization evolve continuously through small, tested changes on `main`. Historical phase-named APIs, branches and examples remain for compatibility, not as future development tracks.
-
 [![tests](https://github.com/TomiToivio/LaclauGPT-Data-Visualization/actions/workflows/tests.yml/badge.svg)](https://github.com/TomiToivio/LaclauGPT-Data-Visualization/actions/workflows/tests.yml)
 
-> **Part of the [LaclauGPT](https://github.com/TomiToivio/LaclauGPT) project.** The main LaclauGPT repository is the **meta-repository** and project front door: it contains the scientific paper, theory, shared architecture, canonical data contract and complete-system documentation. This repository is only the **Data Visualization** implementation stage.
->
-> **Project map:** [LaclauGPT / paper + meta-repo](https://github.com/TomiToivio/LaclauGPT) → [Data Collection](https://github.com/TomiToivio/LaclauGPT-Data-Collection) → [Data Analysis](https://github.com/TomiToivio/LaclauGPT-Data-Analysis) → **Data Visualization (you are here)**
+[![DOI](https://zenodo.org/badge/github/1371783398.svg)](https://doi.org/10.5281/zenodo.24715116)
 
-**LaclauGPT** is an open social-science research framework for **LLM-assisted computational discourse analysis** of large textual and multimodal corpora. It combines computational methods with interpretive political research while keeping model outputs traceable to source evidence, uncertainty, provenance and human review.
+[![Read the paper](https://img.shields.io/badge/Publication-Read%20the%20paper-blue)](https://hrcak.srce.hr/352155)
 
-The current flagship research programme is **[LaclauGPT: Ideological contestation over AI](https://github.com/TomiToivio/LaclauGPT/blob/main/paper/PHASE_1_PAPER.md)**. The canonical theoretical and methodological contract is **[THEORY.md](https://github.com/TomiToivio/LaclauGPT/blob/main/THEORY.md)**.
+## Software citation and archival
 
-The framework is developed around Ernesto Laclau and Chantal Mouffe's discourse theory and Emilia Palonen's work on populism, polarisation and hegemonic dynamics. The underlying architecture may be reusable, but this repository is currently focused on **operational AI26 work**. Other studies belong in separate repositories.
+LaclauGPT releases are archived in Zenodo.
 
-> [!WARNING]
-> **Human-in-the-loop academic research only.** LaclauGPT's machine-generated summaries, classifications, discourse-theoretical codes, signifier roles, ideological formations, affects and other interpretations are preliminary analyses that must be verified by a human researcher. They are not ground truth or autonomous scholarly judgement. LaclauGPT is designed for academic research, not autonomous operational, administrative, intelligence, moderation, profiling or policy decisions about people or groups.
+- Software DOI: https://doi.org/10.5281/zenodo.24715116
+- Citation metadata: [CITATION.cff](CITATION.cff)
 
+Explore and review canonical research results using dashboards, charts and network views. Visualization does not collect sources or generate new scientific classifications.
+
+## Research projects
+
+| Project | Status | Focus |
+| --- | --- | --- |
+| AI26 | Active | Ideological contestation over AI; longitudinal research |
+| FI27 | Planned / disabled | Finnish parliamentary election discourse |
+| EP24 | Historical | European Parliament elections; multimodal methodological case |
+
+One generic pipeline is the approved direction: projects are versioned configurations and research views, not software forks. Multi-project support is being introduced incrementally; AI26 remains the active runtime. FI27 is not yet activated and restricted EP24 data remain separate. [Multi-project architecture](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/architecture/MULTI_PROJECT_RESEARCH.md).
+## The pipeline
+
+| Repository | Responsibility |
+| --- | --- |
+| [LaclauGPT](https://github.com/TomiToivio/LaclauGPT) | Research hub, theory, manuscript and shared contracts |
+| [Data Collection](https://github.com/TomiToivio/LaclauGPT-Data-Collection) | Acquire and normalize source material and provenance |
+| [Data Analysis](https://github.com/TomiToivio/LaclauGPT-Data-Analysis) | Evidence-linked LLM-assisted discourse analysis |
+| [Data Visualization](https://github.com/TomiToivio/LaclauGPT-Data-Visualization) | Explore, visualize and review analytical results |
+
+`Collection → Analysis → Visualization` · Shared [canonical data contract](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/CANONICAL_DATA_CONTRACT.md).
+
+## Research and methodology
+
+- [Current paper draft](https://github.com/TomiToivio/LaclauGPT/blob/main/PAPER_DRAFT.md) — unpublished, written and edited only by Tomi Toivio.
+- [Theory and methodology](https://github.com/TomiToivio/LaclauGPT/blob/main/THEORY.md) — Ernesto Laclau and Chantal Mouffe, supported by computational social science.
+- [Research website](https://tomitoivio.github.io/LaclauGPT/) · [Roadmap](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/ROADMAP.md).
+
+Software evolves continuously on `main`; historical phase labels are archival, not milestones. Model outputs are provisional evidence-linked interpretations for human review, not autonomous scientific conclusions. Keep research data, credentials and private operational configuration outside public Git.
+
+## Citation
+
+Palonen, M. E. E., Alekseev, A., Toivio, T., Koljonen, J., Carrilho, K., & Agarwal, V. (2026). Studying the 2024 European Elections through Short Videos: An AC/DT Approach. *Anali Hrvatskog politološkog društva*, 23(1). [https://doi.org/10.20901/an.23.06](https://doi.org/10.20901/an.23.06).
+
+See [CITATION.cff](CITATION.cff) for machine-readable citation metadata and software version. The published article is distinct from the current unpublished manuscript.
+
+## Unified application
+
+<!-- pages-map:start -->
+
+### The unified workbench — `laclaugpt-visualize` → `app.py`
+
+| Tab | Main file | What it shows |
+| --- | --- | --- |
+| Monitor | `src/laclaugpt_visualization/app.py` → `_monitor_page` | collection and analysis counts for the current view |
+| Researcher Review | `src/laclaugpt_visualization/app.py` → `_review_page` | one record read in full: summary, evidence, provenance, speech panel |
+| Explore | `src/laclaugpt_visualization/app.py` → `_explore_page` | label distributions and per-source drill-down |
+| Graph Explorer | `src/laclaugpt_visualization/app.py` → `_graph_explorer_page` | actor/concept networks; layout and rendering live in `graph_explorer.py` |
+| Timeline & Map | `src/laclaugpt_visualization/app.py` → `_timeline_map_page` | publication over time and geography |
+| Reports | `src/laclaugpt_visualization/app.py` → `_reports_page` | human-readable summaries and downloadable reports |
+| Research Data | `src/laclaugpt_visualization/app.py` → `_research_data_page` | the analysis products behind the charts, as tables |
+| Live Status | `src/laclaugpt_visualization/app.py` → `_live_status_page` | worker, queue and freshness status |
+| Plugin Library | `src/laclaugpt_visualization/app.py` → `_plugin_library_page` | optional plugin-rendered tabs; plugins live under `plugins/` |
+| EP24 Improved | `src/laclaugpt_visualization/app.py` → `_ep24_improved_page` | the historical EP24 view; only mounted when the project is EP24 |
+
+### Separate entry points
+
+| App | Main file | What it shows |
+| --- | --- | --- |
+| AI26 dashboard | `src/laclaugpt_visualization/ai26_dashboard.py` → `run` | the Laskin AI26 dashboard (public demo and private admin profiles); its data helpers are the `ai26_*.py` modules beside it |
+| Live steps | `src/laclaugpt_visualization/live_steps_app.py` | the live step-by-step operations view |
+| EP24 reprocessed | `src/laclaugpt_visualization/ep24_reprocessed_app.py` | the EP24 reprocessing view; logic in `ep24_reprocessed.py` |
+| Multimethod Explore | `src/laclaugpt_visualization/pages/1_AI26_Multimethod_Explore.py` | Streamlit multipage: AI26 exploration |
+| DNA | `src/laclaugpt_visualization/pages/2_DNA.py` | Streamlit multipage: discourse network analysis |
+| SNA | `src/laclaugpt_visualization/pages/3_SNA.py` | Streamlit multipage: social network analysis |
+| Control Plane | `src/laclaugpt_visualization/pages/Control_Plane.py` | Streamlit multipage: local snapshots and operations |
+| Graph + Context Explorer | `src/laclaugpt_visualization/pages/Graph_Context_Explorer.py` | Streamlit multipage: graph and retrieval context side by side |
+| RDF explorer | `src/laclaugpt_visualization/pages/rdf_explorer.py` | Streamlit multipage: the RDF knowledge graph |
+
+### Where things are
+
+| Directory | What lives there |
+| --- | --- |
+| `src/laclaugpt_visualization/` | The application: `app.py` mounts the tabs, `ai26_dashboard.py` is the Laskin dashboard, and one module per concern (data access, filtering, charts, export) |
+| `src/laclaugpt_visualization/pages/` | Streamlit multipage entry points, each started by Streamlit itself |
+| `src/laclaugpt_visualization/ai26_graph_assets/` | Static assets the AI26 graph views embed |
+| `scripts/` | Deployment, release and verification scripts (not imported by the app) |
+| `tests/` | Regression and contract tests, including the isolation guards |
+| `docs/` | Researcher-facing notes: methods, acceptance records, operational guides |
+| `tools/` | Repository maintenance commands, e.g. `pages_map.py` |
+
+Shared code stays out of the pages: data access in `data.py` and `canonical.py`, filtering in `filter_frame`, configuration in `config.py`, deployment in `admin_profile.py` and the `scripts/` directory, and historical EP24 compatibility in the `ep24_*.py` modules.
+
+<!-- pages-map:end -->
+
+- **Monitor**: near-real-time corpus status, analyzed/awaiting-analysis counts, latest source/analysis timestamps, formations, signifiers, actors and descriptive activity summaries.
+- **Researcher Review**: one-record close reading with transcript, OCR, multimodal/frame evidence, human-readable summary, structured analysis fields, provenance, uncertainty, typed corrections, notes and rerun/reprocess requests.
+- **Explore**: shared filters, timelines, formation/topic/entity distributions, relation tables and graph-projection inputs.
+
+Counts, model confidence, graph degree and layout are descriptive aids. They do not by themselves establish hegemony, nodal status, empty/floating signification, antagonism or theoretical validity.
+
+The current pipeline also provides SNA visualization as an isolated downstream capability: it renders only an explicit upstream `NETWORK` product, preserves source/evidence provenance, and stays unavailable when Analysis has not supplied a stable network result. Visualization does not compute social ties, centrality, communities, or missing network structure. See `docs/PHASE1_SNA_VISUALIZATION.md`.
+
+## Where to find the dashboard code
+
+Start with the AI26 live dashboard, not the historical dashboards. The table links
+directly to the Python functions that render each tab (all under the same package).
+
+| Dashboard tab | Main implementation |
+| --- | --- |
+| Monitor | [ai26_monitor_page.py](src/laclaugpt_visualization/ai26_monitor_page.py) |
+| Explore | [ai26_explore_page.py](src/laclaugpt_visualization/ai26_explore_page.py) |
+| Networks | [ai26_network_page.py](src/laclaugpt_visualization/ai26_network_page.py) |
+| Records | [ai26_records_page.py](src/laclaugpt_visualization/ai26_records_page.py) |
+| Reports | [ai26_reports_page.py](src/laclaugpt_visualization/ai26_reports_page.py) |
+| RAG Chat | [ai26_rag_page.py](src/laclaugpt_visualization/ai26_rag_page.py) (private) |
+| Configuration | [ai26_configuration_page.py](src/laclaugpt_visualization/ai26_configuration_page.py) (private) |
+| Hermes | [ai26_hermes_page.py](src/laclaugpt_visualization/ai26_hermes_page.py) (private) |
+| Diagnostics | [ai26_diagnostics_page.py](src/laclaugpt_visualization/ai26_diagnostics_page.py) (private) |
+| Cyborg Theorist (when authorized) | [research_assistant_ui.py](src/laclaugpt_visualization/research_assistant_ui.py) |
+
+**From records to charts:** [ai26_dashboard.py](src/laclaugpt_visualization/ai26_dashboard.py)
+starts the dashboard, validates the selected deployment and loads the project-specific
+snapshot using [ai26_database.py](src/laclaugpt_visualization/ai26_database.py).
+[ai26_control.py](src/laclaugpt_visualization/ai26_control.py) handles private Redis coordination, separate from database reads and charts.
+[data.py](src/laclaugpt_visualization/data.py) and
+[canonical.py](src/laclaugpt_visualization/canonical.py) reconstruct and normalize
+canonical records. [ai26_filters.py](src/laclaugpt_visualization/ai26_filters.py)
+applies the shared sidebar selection to the loaded window. Each tab receives the
+filtered frame and renders it using its own main file, assisted by
+[canonical_explore.py](src/laclaugpt_visualization/canonical_explore.py),
+[ai26_networks.py](src/laclaugpt_visualization/ai26_networks.py) and
+[ai26_research_ux.py](src/laclaugpt_visualization/ai26_research_ux.py).
+The Networks tab contains its graph download and evidence-table logic; shared
+[canonical_export.py](src/laclaugpt_visualization/canonical_export.py) supports
+canonical exports in the generic workbench. The public demo only reads its
+approved AI26 bundle and renders Explore, Networks and Records; private export
+controls are not enabled.
+
+| Directory | Purpose |
+| --- | --- |
+| [src/laclaugpt_visualization/](src/laclaugpt_visualization/) | Active Streamlit UI, canonical data adapters, transformations, review and export helpers |
+| [src/laclaugpt_visualization/pages/](src/laclaugpt_visualization/pages/) | Generic workbench multipage entry scripts, not the live AI26 tab implementations |
+| [configs/](configs/) | Public configuration examples |
+| [scripts/](scripts/) and [deploy/](deploy/) | Launch, export, deployment and operational checks |
+| [tests/](tests/) | Synthetic fixtures and contract/regression tests |
+| [dashboards/](dashboards/) | Historical compatibility dashboards; not active AI26 entry points |
+| [docs/](docs/) | Scientific contracts, methodology and operating guides |
+
+The generic local workbench is [app.py](src/laclaugpt_visualization/app.py);
+[cli.py](src/laclaugpt_visualization/cli.py) and
+[service.py](src/laclaugpt_visualization/service.py) select the configured launch
+entry. Runtime data remains outside Git.
+
+## Local same-machine pipeline
+
+```bash
+export LACLAUGPT_VIS_ANALYSIS_DATA_DIR=../LaclauGPT-Data-Analysis/data
+python -m pip install -e '.[dev]'
+laclaugpt-visualize
+```
+
+Local operation requires no services: CSV/JSON/JSONL/SQLite plus local filesystem and the SQLite review store are sufficient.
+
+## Privacy and quality
+
+Normal CI is fully synthetic/offline and runs the public-tree privacy guard, Ruff and pytest on Python 3.11, 3.12 and 3.13.
+
+```bash
+python scripts/check_public_tree.py
+ruff check .
+pytest
+npm run test:legacy
+```
+
+See `AGENTS.md`, `docs/PRIVACY_AND_CONFIGURATION.md`, and `docs/RUNTIME_DATA.md`.
+
+For detailed previous operational instructions, consult the [README history](https://github.com/TomiToivio/LaclauGPT-Data-Visualization/commits/main/README.md) and [repository documentation](docs/). Current configuration and agent rules take precedence.
 
 <!-- project-background:start -->
 ## Project background and funding
@@ -57,136 +215,12 @@ The original LaclauGPT pipeline was used in the **2024 European Parliament elect
 
 <!-- project-background:end -->
 
-## Research philosophy: human-in-the-loop as an assemblage
+## Stable main and development workflow (2026-12-01)
 
-LaclauGPT uses a deliberately assemblage-based working philosophy of AI:
-
-> **AI = HUMAN + LLM + LANGUAGE + INTERNET**
-
-This is a methodological and philosophical framing, not a settled empirical claim about machine consciousness.
-
-- **HUMAN — interpretation and accountable agency.** Researchers choose questions, define concepts and codebooks, evaluate evidence, resolve ambiguity and remain responsible for conclusions.
-- **LLM — learned model plus agentic machinery.** Models may contribute structured proposals, retrieval, comparison and tool use, but their outputs remain fallible and provisional.
-- **LANGUAGE — communication protocol and cognitive medium.** Language couples the researcher, model, sources and theoretical concepts, and helps structure the distinctions and relations available to analysis.
-- **INTERNET — infrastructure and epistemic environment.** Networks, software, model repositories, databases, APIs and research corpora form part of the practical research system. Retrieved information remains evidence to evaluate.
-
-Human-in-the-loop therefore means more than a final approval step. The human researcher is constitutive of the research process throughout.
-
-## Theoretical and methodological orientation
-
-LaclauGPT treats political meaning as relational, contested and only partially fixed. Its purpose is not merely to count topics or visualize model confidence, but to help researchers inspect evidence-linked proposals about articulations, identities, signifiers, political frontiers and ideological formations.
-
-Theoretical concepts such as nodal points, floating and empty signifiers, equivalence, antagonism, affective investment, populist articulation and hegemony must not be inferred from visual prominence alone. **Frequency is not hegemony; graph degree is not nodal status; proximity in a layout is not equivalence; sentiment is not affective investment; and a two-cluster picture is not by itself polarisation.**
-
-Visualization therefore supports interpretation rather than replacing it. Researchers must be able to move from aggregate patterns back to records, evidence, provenance, uncertainty and review status.
-
-See the **[scientific paper](https://github.com/TomiToivio/LaclauGPT/blob/main/paper/PHASE_1_PAPER.md)** and **[theory contract](https://github.com/TomiToivio/LaclauGPT/blob/main/THEORY.md)** for the full conceptual framework.
-
-## This repository
-
-**LaclauGPT Data Visualization** is the canonical researcher-facing visualization and review implementation in the modular LaclauGPT architecture. It consumes canonical records from **[LaclauGPT Data Collection](https://github.com/TomiToivio/LaclauGPT-Data-Collection)** and analytical enrichments from **[LaclauGPT Data Analysis](https://github.com/TomiToivio/LaclauGPT-Data-Analysis)**. The scientific paper, theory and project-wide contracts live in the **[LaclauGPT meta-repository](https://github.com/TomiToivio/LaclauGPT)**.
-
-It provides one researcher-facing application with Monitor, Researcher Review, and Explore modes. It does not perform collection or discourse inference itself.
-
-## Live FI/PL/PT pipeline explorer (steps 1–7)
-
-A read-only researcher view over the live Finland/Poland/Portugal exports, served at
-<http://195.148.31.227:8503/>: per-stage coverage, a per-video evidence browser (ASR, OCR, frame VLM,
-video VLM, summary, Laclau reading, DNA statements, SNA edges), corpus aggregates, the DNA/SNA
-drilldowns, and the cleaning audit. Build command, artifact contract, cleaning numbers and honest
-gaps: [`docs/LIVE_STEPS_FI_PL_PT.md`](docs/LIVE_STEPS_FI_PL_PT.md).
-
-## Unified application
-
-- **Monitor**: near-real-time corpus status, analyzed/awaiting-analysis counts, latest source/analysis timestamps, formations, signifiers, actors and descriptive activity summaries.
-- **Researcher Review**: one-record close reading with transcript, OCR, multimodal/frame evidence, human-readable summary, structured analysis fields, provenance, uncertainty, typed corrections, notes and rerun/reprocess requests.
-- **Explore**: shared filters, timelines, formation/topic/entity distributions, relation tables and graph-projection inputs.
-
-Counts, model confidence, graph degree and layout are descriptive aids. They do not by themselves establish hegemony, nodal status, empty/floating signification, antagonism or theoretical validity.
-
-The current pipeline also provides SNA visualization as an isolated downstream capability: it renders only an explicit upstream `NETWORK` product, preserves source/evidence provenance, and stays unavailable when Analysis has not supplied a stable network result. Visualization does not compute social ties, centrality, communities, or missing network structure. See `docs/PHASE1_SNA_VISUALIZATION.md`.
-
-## Legacy / Specialized dashboards
-
-The EP24-derived **pledge** and **art** dashboards intentionally bypass the complete modern canonical pipeline. They use privacy-safe, deterministic legacy adapters and a shared `legacy-view-v1` interchange contract:
-
-- Python preserves raw values, performs deterministic normalization and records provenance;
-- R independently checks important aggregates and produces research-readable static figures;
-- JavaScript provides linked interaction and the art dashboard's research/exhibition rendering modes.
-
-Political metadata distinguishes `observed`, `legacy_derived` and `missing` values. The art renderer explicitly labels orbital/constellation geometry as decorative unless a documented private-runtime semantic projection is supplied. Real legacy datasets, row-level derivatives, embeddings and private configuration remain outside Git.
-
-See [`docs/LEGACY_SPECIALIZED_DASHBOARDS.md`](docs/LEGACY_SPECIALIZED_DASHBOARDS.md).
-
-## Canonical data boundary
-
-```text
-LaclauGPT-Data-Collection
-        ↓ canonical records
-LaclauGPT-Data-Analysis
-        ↓ canonical analysis results
-LaclauGPT-Data-Visualization
-```
-
-The shared contract governing that flow lives in the **[LaclauGPT meta-repository](https://github.com/TomiToivio/LaclauGPT)**.
-
-Canonical nested JSON/JSONL is primary. Stable `source_url`, schema version, provenance, review status, uncertainty/abstention and multimodal references are preserved into the visualization view model. Historical EP24 flat exports are supported only through `legacy_ep24.py`; legacy column names never become the core schema.
-
-## Runtime data boundary
-
-All runtime and study-specific material lives under `data/`, which is entirely excluded from Git. Common locations include `data/logs/`, `data/database/`, `data/config/`, `data/files/`, `data/csv/`, `data/jsonl/`, `data/cache/`, `data/exports/`, `data/artifacts/` and `data/tmp/`. Researcher reviews default to `data/database/reviews.sqlite3`.
-
-Never commit row-level EP24/AI26 data, transcripts, OCR, media, researcher notes, review databases, caches, filtered exports, `.env`, Streamlit secrets, credential-bearing URIs, private hostnames or machine-specific paths.
-
-## Local same-machine pipeline
-
-```bash
-export LACLAUGPT_VIS_ANALYSIS_DATA_DIR=../LaclauGPT-Data-Analysis/data
-python -m pip install -e '.[dev]'
-laclaugpt-visualize
-```
-
-Local operation requires no services: CSV/JSON/JSONL/SQLite plus local filesystem and the SQLite review store are sufficient.
-
-## Distributed pipeline
-
-Install remote adapters with:
-
-```bash
-python -m pip install -e '.[remote]'
-```
-
-MongoDB may carry canonical records, Redis may provide cache/pub-sub/state, and S3-compatible storage such as CSC Allas may carry referenced artifacts. All are optional and lazy. CSV/JSONL remains the manual cross-machine fallback.
-
-## Architecture
-
-```text
-src/laclaugpt_visualization/
-  app.py              # page orchestration only
-  canonical.py        # public canonical record boundary
-  data.py             # loaders, normalization, filters
-  legacy_ep24.py      # bounded legacy compatibility
-  transforms.py       # pure monitor/explore view models
-  review/             # typed review model + SQLite/Mongo stores
-  storage.py          # optional remote adapters
-  config.py
-```
-
-See `docs/UNIFIED_DASHBOARD.md` and `docs/MIGRATION_REPORT.md` for feature mapping from the public visualization subtree, AI26 live dashboard and EP24 researcher dashboard.
-
-## Privacy and quality
-
-Normal CI is fully synthetic/offline and runs the public-tree privacy guard, Ruff and pytest on Python 3.11, 3.12 and 3.13.
-
-```bash
-python scripts/check_public_tree.py
-ruff check .
-pytest
-npm run test:legacy
-```
-
-See `AGENTS.md`, `docs/PRIVACY_AND_CONFIGURATION.md`, and `docs/RUNTIME_DATA.md`.
-
-## Where to go next
-
-For collection/capture work, go to **[LaclauGPT-Data-Collection](https://github.com/TomiToivio/LaclauGPT-Data-Collection)**. For NLP/LLM/discourse-analysis work, go to **[LaclauGPT-Data-Analysis](https://github.com/TomiToivio/LaclauGPT-Data-Analysis)**. For the paper, theory, shared architecture or complete-system installation, return to **[LaclauGPT](https://github.com/TomiToivio/LaclauGPT)**.
+- `main` is the stable production and scientific release branch, not a routine development target. Use tested releases or pinned commits for reproducible research.
+- `develop` is the shared integration branch. Start each issue on a short-lived `feature/issue-<n>-<slug>` or `fix/issue-<n>-<slug>` branch from current `develop`. Open PRs against `develop`, not `main`.
+- Agents must not commit directly to `main`, merge their own PRs without human review, or force-push shared branches. Run the existing quality gates and relevant integration tests before requesting review.
+- Promote a validated `develop` snapshot to `main` through a reviewed release PR only with Tomi's approval. Verify cross-module compatibility, data migrations, and end-to-end operation; record the release tag or commit.
+- An urgent production hotfix may branch from `main` only with Tomi's explicit approval; review and test it, merge through a PR, and incorporate the fix back into `develop`.
+- Production Laskin, Roihu and Jeeves deployments use stable `main` or a pinned validated release. Test development builds in isolated checkouts and test datasets; never disrupt active jobs or silently change production.
+- Historical branches are archival, not development or synchronization targets. The current manuscript ownership and all privacy, provenance and TOMI-LOCKED rules remain unchanged.
