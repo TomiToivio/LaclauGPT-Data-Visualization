@@ -212,6 +212,14 @@ def test_issue165_freshness_and_count_use_canonical_durable_results(monkeypatch)
                 return Cursor([{"source_url": "https://example.test/1", "created_at": now}])
             return Cursor([])
 
+        def aggregate(self, pipeline, **kwargs):
+            # #757: the snapshot now selects one current result per source and counts documents
+            # through an aggregation. The fake re-applies the policy in Python, so returning its
+            # own rows (and the document count) is faithful to what MongoDB would answer.
+            if any("$count" in stage for stage in pipeline):
+                return [{"documents": self.count_documents({"project_id": "ai26"})}]
+            return self.find({"project_id": "ai26"}).rows
+
         def count_documents(self, query):
             assert query == {"project_id": "ai26"}
             accessed.append((self.name, "count"))

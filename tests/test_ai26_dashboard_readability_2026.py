@@ -72,6 +72,12 @@ def test_freshness_chooses_latest_from_mixed_epoch_and_datetime(monkeypatch):
                 ])
             return Cursor([])
 
+        def aggregate(self, pipeline, **kwargs):
+            # #757: two result rows, one per source, so one current result per document.
+            if any("$count" in stage for stage in pipeline):
+                return [{"documents": 2}]
+            return self.find({"project_id": "ai26"}).rows
+
         def count_documents(self, query):
             return 2 if self.name == "ai26__analysis_results" else 0
 
