@@ -80,9 +80,6 @@ The following are conceptual/methodological foundations, not proof of empirical 
 ## NoöPunk webmaster toolkit
 
 Scope: targeted resource descriptions and operational implications based on publisher/author descriptions and publicly available guides; not a claim of full book reading. These sources complement the scientific references above.
- — design, communication and outreach
-
-Integrate the following into the canonical visualization SKILL.md and its reference guide; summarize each resource accurately, distinguish reading from targeted review, and archive authorized source copies/notes and bibliographic records privately per project-wide literature policy. Use these as complementary resources, not replacements for the locked scientific method.
 
 ### Cyberpunk interface design
 - [Murphy & Schmeink (eds., 2018), Cyberpunk and Visual Culture](https://www.routledge.com/link/link/p/book/9781138062900) — scholarly interpretation of cyberpunk visual language, cyborgs, technological environments, data flows and cultural meaning.
