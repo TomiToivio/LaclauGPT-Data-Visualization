@@ -30,6 +30,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
@@ -131,6 +132,9 @@ ALLOWED_OBJECT = (
 # project_id=ai26. Every read in this file goes through `collection()` below, and a name outside the
 # allowlist is refused instead of silently exporting from whatever table a future edit names --
 # the same database also holds ep2024, ep24_dataframe, brazil26 and every EP24 reprocess table.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from laclaugpt_visualization.result_selection import select_current_results
+
 AI26_COLLECTIONS = {
     "graph_meta": "kg_meta",
     "graph_nodes": "kg_nodes",
@@ -991,21 +995,26 @@ def main(argv: Sequence[str] | None = None) -> int:
                     .limit(per_platform)
                 )
             records_cursor = balanced_selection(window, cap)
-        analyses_cursor = collection(db, "analyses").find(
-            query, {"_id": 0, "result": 1, "source_url": 1, "project_id": 1}
+        # #757: a result row is not a document. A re-analysis is appended under a new idempotency
+        # key, so reading raw rows published a bundle whose "analysis_results" count was 28% high
+        # on the live store and whose join kept whichever duplicate happened to be visited last.
+        # Select the current result per source before projecting it for the public side.
+        selected_analyses = select_current_results(
+            collection(db, "analyses"),
+            project_id="ai26",
+            limit=args.limit if args.limit and args.limit > 0 else None,
+            projection={"result": 1, "source_url": 1, "project_id": 1},
         )
-        if args.limit and args.limit > 0:
-            analyses_cursor = analyses_cursor.limit(args.limit)
 
         # Keep only the public projection of each analysis, keyed by source identity.
         analyses_by_url: dict[str, dict[str, Any]] = {}
-        analysis_count = 0
-        for analysis in analyses_cursor:
+        for analysis in selected_analyses:
             row = public_record(analysis, require_text=False)
             if row is None:
                 continue
-            analysis_count += 1
             analyses_by_url[row["source_url"]] = row
+        # One current result per document, so this is a document count, not a row count.
+        analysis_count = len(analyses_by_url)
 
         def export_rows() -> Iterable[Mapping[str, Any]]:
             seen: set[str] = set()
