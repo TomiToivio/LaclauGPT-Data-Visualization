@@ -128,6 +128,52 @@ interpreting a difference as substantive.
 persons, platforms, documents and models do not have equal capacities (p.108). Do not let
 "distributed agency" dissolve accountability for design, privacy or review.
 
+## Social ontology and assemblages (DeLanda 2006)
+
+DeLanda's assemblage theory is a social ontology, not a visualization method. It supplies rules
+for what a social entity is and at what scale it may be represented. Page references are to the
+supplied Bloomsbury Revelations edition; citations are in [`REFERENCES.md`](REFERENCES.md) and
+the summary is in [`docs/DELANDA_ASSEMBLAGE_SUMMARY.md`](../../docs/DELANDA_ASSEMBLAGE_SUMMARY.md).
+
+**Entities are assemblages, not totalities.** A study, arena, public, platform or discourse is a
+heterogeneous assemblage whose properties emerge from interactions among its parts, not a
+seamless whole with an essence (pp.10–11). Show the components and their relations, and allow a
+view to be decomposed rather than presenting a category as a unitary actor.
+
+**Relations are external and revisable.** Components keep their identity when detached and
+plugged into another assemblage (p.11). Sources, actors and claims can belong to several
+assemblages at once. Support overlapping membership, cross-filtering and many-to-many links; do
+not force every record into one exclusive group.
+
+**Distinguish material and expressive roles.** A component may play a material role (bodies,
+files, storage, compute, interfaces, money) or an expressive one (labels, claims, codings,
+narratives), and often a mixture (p.12). Keep infrastructure/provenance and interpretation
+visually distinct; a codebook label is not the thing it codes.
+
+**Territorialization and coding are processes, not essences.** Identities stabilize through
+boundary-making and internal homogeneity (territorialization) and through expressive coding that
+consolidates them; they destabilize through flows and decoding (pp.13–16). Visualize membership
+rules, boundary changes, mergers/splits and codebook revisions over time, with their
+precariousness visible.
+
+**Populations and singular cases.** Assemblages exist in populations, and each is a unique,
+precarious individual (p.29). Show distributions and n, then allow drill-down to the singular
+trajectory; do not let an aggregate mean stand in for the population or the case.
+
+**Micro and macro are relative, not fixed levels.** The same entity can be macro relative to its
+parts and micro relative to a larger whole (p.32). Provide scale-shifting between record,
+author/community, organization, city and nation, and show both emergence upward and
+constraint/resource effects downward (pp.34–35). Avoid a single "society as a whole" view.
+
+**Do not reify generalities.** "The state", "the market", "the public" or "the discourse" are not
+legitimate unitary actors; decompose them into heterogeneous organizations and networks and show
+the gaps between policy and implementation (p.83). The same caution applies to "arena" and
+"formation" labels: they are analytical cuts, not essences.
+
+**Causality is contingent and statistical.** Social outcomes are probabilistic and often the
+unintended result of many actions (p.20). Show distributions, uncertainty and alternative
+configurations rather than single-cause arrows; state the population and the period.
+
 ## AI26
 
 AI26 is the realistic public reference case. Arena is sampling provenance, not ideology. Formation labels are provisional aggregation anchors and may overlap. Candidate signifiers are useful filters/context terms, not validated theoretical conclusions. Never hard-code AI26-specific values into generic contracts when a configurable dimension is appropriate.

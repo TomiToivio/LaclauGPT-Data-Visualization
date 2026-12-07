@@ -53,10 +53,13 @@ Tukey, John W. 1977. *Exploratory Data Analysis*. Reading, MA: Addison-Wesley.
 
 Wilkinson, Leland. 1999. *The Grammar of Graphics*. New York, NY: Springer.
 
-## Materiality and assemblages
+## Materiality, assemblages and social ontology
 
 Bennett, Jane. 2010. *Vibrant Matter: A Political Ecology of Things*. Durham, NC: Duke
 University Press.
+
+DeLanda, Manuel. 2006. *A New Philosophy of Society: Assemblage Theory and Social
+Complexity*. London: Continuum. Bloomsbury Revelations edition, 2019.
 
 Deleuze, Gilles, and Félix Guattari. 1987. *A Thousand Plateaus: Capitalism and
 Schizophrenia*. Translated by Brian Massumi. Minneapolis: University of Minnesota Press.
@@ -75,6 +78,9 @@ Oxford: Oxford University Press.
   the connected scatterplot.
 - **Materiality and assemblages** — Bennett's vital materialism, with Latour's actant and
   Deleuze & Guattari's assemblage, used as an attention discipline rather than a method.
+- **Social ontology and scale** — DeLanda's assemblage theory: relations of exteriority,
+  material/expressive roles, territorialization/coding and relative micro–macro scales, used
+  to structure entities and scales rather than to make empirical claims.
 
 These are methodological and conceptual references for visualization design, not sources of
 empirical claims about AI26 or FI27.
