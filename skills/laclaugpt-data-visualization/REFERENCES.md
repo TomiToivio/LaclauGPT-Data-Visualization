@@ -65,3 +65,41 @@ Wilkinson, Leland. 1999. *The Grammar of Graphics*. New York, NY: Springer.
 
 These are methodological references for visualization design, not sources of empirical
 claims about AI26 or FI27.
+
+
+## Graphs, assemblages and discourse
+
+The following are conceptual/methodological foundations, not proof of empirical findings. The summaries describe the works' central arguments and proposed applications; consult the relevant chapters before citing a specific claim.
+
+- Hogan, Aidan, et al. (2021). *Knowledge Graphs*. Morgan & Claypool. <https://kgbook.org/>. Explains graph data models, queries, schemas, identity, inference and quality. Use typed, evidence-linked nodes and edges, explicit entity identity, provenance and validation; distinguish observed links from inferred ones.
+- DeLanda, Manuel (2016). *Assemblage Theory*. Edinburgh University Press. Assemblages consist of heterogeneous components whose relations are not reducible to their identities; capacities depend on interactions and context. Territorialization and coding help describe stabilization and transformation. Represent changing memberships, context, temporal relations and material/expressive dimensions as proposals, not automatic classifications.
+- Bennett, Jane (2010). *Vibrant Matter: A Political Ecology of Things*. Duke University Press. Distributed agency emerges through human and nonhuman configurations; material objects and infrastructures participate in events. Make platforms, media, devices and institutions visible when supported by evidence; do not infer consciousness or intentionality from graph membership.
+- Carpentier, Nico (2017). *The Discursive-Material Knot: Cyprus in Conflict and Community Media Participation*. Peter Lang. Articulates the entanglement of discursive and material dimensions without reducing either to the other. Connect meaning-making, institutional practices and material conditions with distinct evidence-backed relations. Keep Laclauian interpretation human-reviewed.
+- Beecham, Roger (2025), cited above: use graph views for exploration, complementary matrices, explicit encodings and uncertainty rather than treating layout or centrality as an explanation.
+
+## NoöPunk webmaster toolkit
+
+Scope: targeted resource descriptions and operational implications based on publisher/author descriptions and publicly available guides; not a claim of full book reading. These sources complement the scientific references above.
+ — design, communication and outreach
+
+Integrate the following into the canonical visualization SKILL.md and its reference guide; summarize each resource accurately, distinguish reading from targeted review, and archive authorized source copies/notes and bibliographic records privately per project-wide literature policy. Use these as complementary resources, not replacements for the locked scientific method.
+
+### Cyberpunk interface design
+- [Murphy & Schmeink (eds., 2018), Cyberpunk and Visual Culture](https://www.routledge.com/link/link/p/book/9781138062900) — scholarly interpretation of cyberpunk visual language, cyborgs, technological environments, data flows and cultural meaning.
+- [Jono Yuen / HUDS+GUIS, FUI: How to Design User Interfaces for Film and Games](https://www.hudsandguis.com/fui-media) — practitioner guidance for speculative interfaces and visual storytelling. [HUDS+GUIS inspiration archive](https://www.hudsandguis.com/).
+- [Cyberpunk 2077 UI Art Bible / designer portfolio](https://www.behance.net/gallery/118663901/Cyberpunk-2077User-Interface-%28Part-1%29?locale=en_US) — study how social, political and technological conditions shape interface aesthetics; create original NoöPunk assets, never copy proprietary game interfaces.
+
+### Emancipatory / cyborg communist design and communication
+- [Sasha Costanza-Chock (2020), Design Justice: Community-Led Practices to Build the Worlds We Need](https://designjustice.mitpress.mit.edu/) — open-access critical design framework: community participation, accessibility, power, accountability and collective liberation.
+- [Andrew Boyd & Dave Oswald Mitchell (eds., 2012), Beautiful Trouble: A Toolbox for Revolution](https://beautifultrouble.org/toolbox) — evolving open creative activism toolkit; use storytelling, cultural creativity and transparent public communication, not deception or manipulative tactics.
+- [Joel Penney (2017), The Citizen Marketer: Promoting Political Opinion in the Social Media Age](https://academic.oup.com/book/26147) — scholarly analysis of grassroots media circulation and participatory promotion; useful for understanding networked communication.
+- [Justin Jackson, Marketing for Developers](https://marketingfordevelopers.com/) — practical software outreach, product discovery, content, audience feedback, launch and analytics; adapt to open science, sustainable commercial services and the digital commons rather than surveillance or engagement maximization.
+- [Open Source Guides: finding users](https://opensource.guide/finding-users/) and [building welcoming communities](https://opensource.guide/building-community/) — actionable community-building and contributor onboarding.
+
+### Practical webmaster toolkit
+- [Refactoring UI](https://refactoringui.com/) — hierarchy, spacing, typography, visual consistency and practical UI design.
+- [Every Layout](https://every-layout.dev/) — composable and resilient responsive CSS.
+- [web.dev Learn Responsive Design](https://web.dev/learn/design/) — accessible, responsive, internationalized, performant interfaces.
+- [Google Search Central SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) — discoverability, useful content, crawlability and search quality.
+- [Visualization for Social Data Science](https://vis4sds.github.io/vis4sds/) and [Knowledge Graphs](https://kgbook.org/) — scientific visualization and graph semantics; integrate with the existing DeLanda, Bennett and Carpentier references.
+
