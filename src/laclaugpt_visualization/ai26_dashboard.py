@@ -215,19 +215,13 @@ def run_demo(settings: Settings) -> None:
     filtered, _filters = _sidebar(frame)
     filtered.attrs["public_demo"] = True
     st.sidebar.caption("Public demo · read-only · no writes, no review changes")
-    renderers = (
-        lambda: _explore(filtered),
-        lambda: _networks(
-            filtered,
-            None,
-            artifact_path=None,
-            public_demo=True,
-        ),
-        lambda: _records(filtered),
-    )
-    for tab, renderer in zip(st.tabs(list(DEMO_TABS)), renderers, strict=True):
-        with tab:
-            renderer()
+    explore_tab, networks_tab, records_tab = st.tabs(list(DEMO_TABS))
+    with explore_tab:
+        _explore(filtered)
+    with networks_tab:
+        _networks(filtered, None, artifact_path=None, public_demo=True)
+    with records_tab:
+        _records(filtered)
 
 
 def _demo_frame(settings: Settings) -> pd.DataFrame | None:
@@ -278,6 +272,7 @@ def _render_trends_section() -> None:
 
 
 def run() -> None:
+    """Validate the profile, load one snapshot, filter it and render the permitted pages."""
     settings = get_settings()
     admin_profile = None
     if is_admin_mode():
@@ -306,7 +301,6 @@ def run() -> None:
         _render_trends_section()
     st.caption("Live AI26 research dashboard · descriptive observations and source evidence")
     st.warning(CAVEAT)
-    settings = get_settings()
     ai26_namespace(settings)
     if settings.storage != "distributed" or settings.data_backend != "mongodb":
         st.error("AI26 live dashboard requires distributed storage with MongoDB durable data.")
@@ -346,17 +340,6 @@ def run() -> None:
         "Hermes",
         "Diagnostics",
     ]
-    renderers = (
-        lambda: _monitor(snapshot, filtered),
-        lambda: _explore(filtered),
-        lambda: _networks(filtered, settings),
-        lambda: _records(filtered),
-        lambda: _reports(settings, filtered),
-        lambda: _rag(settings, filters),
-        lambda: _configuration(settings),
-        lambda: _hermes(settings, filtered),
-        lambda: _diagnostics(settings, snapshot, filtered),
-    )
     # Issue #384/#385: a private surface is decided by policy, not by a bare environment lookup — the
     # renderer independently requires an authenticated researcher, and surface_policy refuses every
     # private surface outright when this process is the public demo.
@@ -365,17 +348,39 @@ def run() -> None:
     surfaces = surface_policy.resolve_surfaces(
         demo_mode=settings.demo_mode, admin_profile_validated=admin_profile is not None
     )
-    if surfaces.allows("research_chat"):
-        from laclaugpt_visualization.research_assistant_ui import render_research_assistant
-
+    research_chat_allowed = surfaces.allows("research_chat")
+    if research_chat_allowed:
         tab_names.append("Cyborg Theorist")
-        renderers += (lambda: render_research_assistant(st, settings, filters),)
     if surfaces.refused:
         st.sidebar.caption(surface_policy.describe(surfaces))
     tabs = st.tabs(tab_names)
-    for tab, renderer in zip(tabs, renderers, strict=True):
-        with tab:
-            renderer()
+    (
+        monitor_tab, explore_tab, networks_tab, records_tab, reports_tab,
+        rag_tab, configuration_tab, hermes_tab, diagnostics_tab, *optional_tabs,
+    ) = tabs
+    with monitor_tab:
+        _monitor(snapshot, filtered)
+    with explore_tab:
+        _explore(filtered)
+    with networks_tab:
+        _networks(filtered, settings)
+    with records_tab:
+        _records(filtered)
+    with reports_tab:
+        _reports(settings, filtered)
+    with rag_tab:
+        _rag(settings, filters)
+    with configuration_tab:
+        _configuration(settings)
+    with hermes_tab:
+        _hermes(settings, filtered)
+    with diagnostics_tab:
+        _diagnostics(settings, snapshot, filtered)
+    if research_chat_allowed:
+        from laclaugpt_visualization.research_assistant_ui import render_research_assistant
+
+        with optional_tabs[0]:
+            render_research_assistant(st, settings, filters)
 
 
 if __name__ == "__main__":

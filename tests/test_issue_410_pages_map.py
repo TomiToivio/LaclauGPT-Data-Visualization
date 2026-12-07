@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from laclaugpt_visualization.page_index import (
+    AI26_PAGES,
     DIRECTORY_GUIDE,
     END_MARKER,
     START_MARKER,
@@ -96,3 +97,23 @@ def test_the_workbench_tabs_match_the_map() -> None:
 def test_every_directory_in_the_guide_exists(path: str, purpose: str) -> None:
     assert (ROOT / path).exists(), f"the README guide names {path}, which does not exist"
     assert purpose.strip(), f"{path} has no description"
+
+
+def test_ai26_page_map_matches_dashboard_tabs():
+    """The active page map names the actual page functions and tab labels."""
+    tree = ast.parse((ROOT / "src/laclaugpt_visualization/ai26_dashboard.py").read_text())
+    run = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "run")
+    tab_names = next(
+        node.value for node in ast.walk(run)
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "tab_names" for target in node.targets)
+    )
+    labels = ast.literal_eval(tab_names)
+    assert [page.label for page in AI26_PAGES] == labels + ["Cyborg Theorist"]
+    called = {
+        node.func.id for node in ast.walk(run)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+    assert {page.entry for page in AI26_PAGES} <= called
+    for page in AI26_PAGES:
+        assert f"]({page.file})" in render_markdown()
