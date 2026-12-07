@@ -87,6 +87,47 @@ not use annotation or saliency to imply a causal claim the data cannot support.
 code revision behind any exported figure. A chart that cannot be regenerated is not
 evidence.
 
+## Materiality and assemblages (Bennett 2010)
+
+Bennett's *Vibrant Matter* is an ontology and political ecology, not a visualization method. We
+adopt it as an attention discipline: it changes what a visualization is taken to be and what must
+be disclosed about it. Page references are to the 2010 Duke edition; citations are in
+[`REFERENCES.md`](REFERENCES.md) and the chapter summary is in
+[`docs/VIBRANT_MATTER_SUMMARY.md`](../../docs/VIBRANT_MATTER_SUMMARY.md).
+
+**Data and infrastructure are actants.** A schema, platform payload, model, renderer, screen and
+palette all have trajectories and resistances that shape what can appear. Treat schema drift,
+missing fields and platform changes as evidence about the assemblage, not as noise to be smoothed
+away. Log the version of each actant that produced a view.
+
+**Agency is distributive.** A result or chart is produced by an assemblage of collectors, codebooks,
+models, databases, libraries, interfaces and researchers; no single node is the sole cause (Bennett
+2010, 21, 31). Provenance should name the chain and its revisions, and review decisions belong to
+that chain, not to an autonomous "the model says".
+
+**Assemblages have emergent properties.** A dashboard's behaviour emerges from interactions among
+loader, data, layout, renderer and user; there is no central head (p.24). Debug the assemblage, not
+only the file that looks wrong. A small palette, scale or schema change can alter the whole reading.
+
+**Thing-power is excess, not animism.** Things produce effects beyond the meanings designers intend
+(pp.6, 20). Colour, scale, annotation and layout have material force: they direct attention and
+generate affect. Evaluate that force explicitly, test alternative encodings, and do not use it to
+smuggle persuasion. Do not attribute intentions to metrics; "thing-power" is a heuristic for
+noticing effects, not a claim that data speak.
+
+**The political ecology of data.** Visualization is part of a political ecology of storage,
+compute, labour, ownership and exclusion (p.108). Show provenance, missingness and limits; keep
+private infrastructure and credentials out of public views; make the cost and ownership of the data
+pipeline visible where they bear on interpretation.
+
+**Materiality of the artifact.** A figure is a material object: file format, resolution, colour
+space, contrast, font fallback and screen all matter. Check accessibility and rendering before
+interpreting a difference as substantive.
+
+**Horizontal attention.** Give nonhuman participants due without flattening differences of power:
+persons, platforms, documents and models do not have equal capacities (p.108). Do not let
+"distributed agency" dissolve accountability for design, privacy or review.
+
 ## AI26
 
 AI26 is the realistic public reference case. Arena is sampling provenance, not ideology. Formation labels are provisional aggregation anchors and may overlap. Candidate signifiers are useful filters/context terms, not validated theoretical conclusions. Never hard-code AI26-specific values into generic contracts when a configurable dimension is appropriate.
