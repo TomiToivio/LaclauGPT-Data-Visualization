@@ -1,3 +1,7 @@
+## Repository skill and daily job (issue #171)
+
+Before interactive or scheduled work in this repository, read `AGENTS.md` and load [`skills/laclaugpt-data-visualization/SKILL.md`](skills/laclaugpt-data-visualization/SKILL.md) in full. That is the canonical Visualization skill; the single daily job for this repository loads the same skill. Do not create a parallel skill for the same responsibility, and do not duplicate module-level tasks here.
+
 ## Current publication policy and continuous development
 
 **Publication policy (2026-11-30): The former phases 1–4 are retired and irrelevant to current planning.** Tomi will write a new manuscript soon, potentially combining theory, methodology and preliminary results formerly assigned to phases 1–3. Do not plan, prioritize or organize current research by phase. Existing phase-labelled documents and identifiers are historical or compatibility material only. Collection, Analysis and Visualization evolve continuously on `main`, with future validated releases on `stable`; preserve scientific, privacy, provenance and module-boundary constraints.
