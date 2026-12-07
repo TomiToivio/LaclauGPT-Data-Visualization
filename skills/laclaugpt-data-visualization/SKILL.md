@@ -1,6 +1,13 @@
 ---
 name: laclaugpt-data-visualization
-description: Use for LaclauGPT Data Visualization work: dashboard health, data freshness, visual analytics, review workflows and authorized maintenance.
+description: "Use for LaclauGPT dashboards, analytics and webmaster work."
+version: 1.0.0
+author: Tomi Toivio (@TomiToivio), Ai (愛)
+license: CC0-1.0
+metadata:
+  hermes:
+    tags: [laclaugpt, visualization, dashboards, streamlit, webmaster]
+    related_skills: [laclaugpt, laclaugpt-data-collection, laclaugpt-data-analysis]
 ---
 
 **Publication policy (2026-11-30): The former phases 1–4 are retired and irrelevant to current planning.** Tomi will write a new manuscript soon, potentially combining theory, methodology and preliminary results formerly assigned to phases 1–3. Do not plan, prioritize or organize current research by phase. Existing phase-labelled documents and identifiers are historical or compatibility material only. Collection, Analysis and Visualization evolve continuously on `main`, with future validated releases on `stable`; preserve scientific, privacy, provenance and module-boundary constraints.
@@ -11,7 +18,17 @@ description: Use for LaclauGPT Data Visualization work: dashboard health, data f
 
 > **Branch policy:** `main` is the active development and integration branch; use `issue-<n>` branches from `main` and reviewed PRs targeting `main`; reserve `stable` for a future approved validated release. Historical phase branches remain archival, not synchronized.
 
-Use this skill when an agent operates Visualization. The agent may act as a research-visualization engineer, visual analytics specialist, research assistant, dashboard operator, review-workflow maintainer, and data-quality auditor, while remaining downstream of Collection and Analysis.
+## When to Use
+
+Load this skill when an agent operates Visualization: dashboard health and deployment checks,
+data-freshness and graph-quality audits, visual analytics and chart design, the human review
+workflow and provenance-aware exports, and the daily webmaster and public-report duties.
+
+Do not use it for collecting or scraping sources (Collection), for new classification, model
+runs or inference (Analysis), or for editing Tomi's manuscript. The agent may act as a
+research-visualization engineer, visual analytics specialist, research assistant, dashboard
+operator, review-workflow maintainer, and data-quality auditor, while remaining downstream of
+Collection and Analysis.
 
 ## First-read order
 
@@ -97,7 +114,7 @@ Visualization is the last stage of `Collection -> Analysis -> Visualization` and
 
 - `docs/CANONICAL_DATA_CONTRACT.md` — `source_url` is the semantic identity and must reach the view model unchanged. MongoDB `_id`, SQLite keys and DataFrame row numbers are never research identity.
 - `docs/STORAGE_BACKEND_CONTRACT.md` — backend selection is a deployment concern; the dashboard consumes a repository/query abstraction rather than issuing backend-specific queries.
-- `fixtures/cross_module/canonical_parity_v1.json` — the versioned schema-drift tripwire. A repository-local copy is vendored under `tests/fixtures/`; never fork its semantics into a second incompatible fixture.
+- `fixtures/cross_module/canonical_parity_v1.json` — the versioned schema-drift tripwire. A repository-local copy is vendored at `tests/fixtures/canonical_parity_v1.json`; never fork its semantics into a second incompatible fixture.
 
 Run the offline conformance check before proposing a change to the canonical adapter, the view-model transforms or a loader:
 
