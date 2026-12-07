@@ -38,6 +38,55 @@ Agents may:
 
 Frequency, centrality, layout and co-occurrence are descriptive signals, not automatic evidence of hegemony, antagonism, nodal status or ideological identity.
 
+## Social-data visualization practice (Beecham 2025)
+
+The design and analysis defaults below follow *Visualization for Social Data Science*
+(Beecham 2025). Full citations are in [`REFERENCES.md`](REFERENCES.md); a chapter summary
+and what we adopted is in [`docs/VIS4SDS_SUMMARY.md`](../../docs/VIS4SDS_SUMMARY.md).
+Apply them as defaults, not decoration:
+
+**Design for the question.** Effective graphics expose structure and comparisons, are
+data-rich, reveal patterns at several scales, stay concise, and earn attention. Start from
+the comparison the researcher must make, not from a preferred chart type.
+
+**Grammar and channels.** Treat a view as data → marks (points, lines, bars, areas) →
+aesthetic mappings → scales → coordinates/facets. Prefer position on a common scale, then
+length, angle/slope, area/volume and colour value. Do not encode a precise quantity with an
+imprecise channel when position or length is available. Colour hue is for nominal
+categories; ordered or quantitative data use perceptually spaced value/saturation
+gradients, never a rainbow.
+
+**Comparison.** Use juxtaposition (small multiples/facets), superposition on a shared
+coordinate space, or explicit encoding of differences/ratios. For AI26/FI27 prefer small
+multiples by study, arena or time window over one crowded overlay, and label sample sizes.
+
+**Exploratory analysis.** Graphics are instruments: inspect distributions and covariation
+before modelling, show denominators when comparing groups, and encode variation from an
+explicit expectation (diverging around a baseline) rather than naked rankings.
+
+**Networks.** Node-link layouts reveal topology but give long or high-degree edges undue
+salience. Pair them with origin–destination/source–target matrices or ordered heatmaps
+where every pair has equal saliency. State the layout algorithm, filters and edge meaning;
+never let force-directed position imply substantive proximity.
+
+**Models.** Show estimates with uncertainty, not only point predictions; inspect
+residual/model bias by group and geography; use lineups or alternative specifications to
+test whether a pattern survives. Observational associations are not causal claims.
+
+**Uncertainty.** If a quantity is not precise, do not draw it as if it were. Prefer
+frequency framing and icon arrays for rates, gradient/half-eye intervals over hard error
+bars, and shrinkage where many units are ranked. Always state the interval/credible level
+and the sample size.
+
+**Storytelling.** For researcher-facing views, designed and partial beats exhaustive: a
+clear entry point, ordered progression, annotations that explain why a mark matters, and
+explicit limitations. In public communication, distinguish explanation from persuasion; do
+not use annotation or saliency to imply a causal claim the data cannot support.
+
+**Reproducibility.** Record the data snapshot/version, filters, transformations, scales and
+code revision behind any exported figure. A chart that cannot be regenerated is not
+evidence.
+
 ## AI26
 
 AI26 is the realistic public reference case. Arena is sampling provenance, not ideology. Formation labels are provisional aggregation anchors and may overlap. Candidate signifiers are useful filters/context terms, not validated theoretical conclusions. Never hard-code AI26-specific values into generic contracts when a configurable dimension is appropriate.
