@@ -1,0 +1,301 @@
+{
+  "NER_entities": "",
+  "NER_political_parties": "",
+  "NER_politicians": "",
+  "abstentions": [],
+  "account_type": "",
+  "affects": [],
+  "alignments": [],
+  "allas_filename": "s3://bucket/1.jpg",
+  "analysis_objects": [],
+  "analysis_status": "done",
+  "analysis_timestamp": "2026-01-03T00:00:00+00:00",
+  "author_username": "Aino Esimerkki",
+  "classifications": [],
+  "codebook_refs": [],
+  "collection_method": "",
+  "collection_timestamp": "2026-01-02T00:00:00+00:00",
+  "collector": "",
+  "content_title": "Otsikko",
+  "corrected_date": "",
+  "corresponding_date": "",
+  "country": "",
+  "day_number": "",
+  "discourses": [],
+  "document_id": "https://example.org/item/1",
+  "embeddings": [],
+  "entities": [
+    "hallitus"
+  ],
+  "entities_legacy": "hallitus",
+  "entity_mentions": [],
+  "evidence": [],
+  "file_references": [],
+  "fixture_version": "",
+  "formations": [],
+  "formula_of_populism": {
+    "frontier": [
+      "eliitti"
+    ],
+    "us": [
+      "kansa"
+    ]
+  },
+  "formula_of_populism_analysis": "{\"frontier\": [\"eliitti\"], \"us\": [\"kansa\"]}",
+  "formula_of_populism_frontier": "[\"eliitti\"]",
+  "formula_of_populism_us": "[\"kansa\"]",
+  "frame_1": "A lectern.",
+  "frame_2": "",
+  "frame_3": "",
+  "frame_4": "",
+  "frame_5": "",
+  "frame_6": "",
+  "frame_analysis": [
+    "A lectern."
+  ],
+  "frames": [
+    {
+      "description": "A lectern."
+    }
+  ],
+  "frontier": [],
+  "human_readable_markdown": "# Otsikko",
+  "human_readable_summary": "Lyhyt.",
+  "imaginaries": [],
+  "intermediate": {
+    "asr": [],
+    "frame_analysis": [],
+    "frames": [],
+    "ocr": [],
+    "stage_outputs": {},
+    "translations": []
+  },
+  "lda_minor_topics": "",
+  "lda_topic": "",
+  "lda_topic_words": "",
+  "legacy": {
+    "negative": 1,
+    "positive": 3
+  },
+  "manifestoberta_predicted_class": "",
+  "manifestoberta_probabilities": "",
+  "media_references": [
+    {
+      "object_ref": "s3://bucket/1.jpg"
+    }
+  ],
+  "memory_refs": [],
+  "model_runs": [],
+  "negative": 1,
+  "neutral": "",
+  "new_entity": "hallitus",
+  "new_id": "",
+  "new_theme": "tekoäly",
+  "nodal_points": [
+    "tekoäly"
+  ],
+  "ocr": [
+    "Kyltti"
+  ],
+  "ocr_1": "Kyltti",
+  "ocr_2": "",
+  "ocr_3": "",
+  "ocr_4": "",
+  "ocr_5": "",
+  "ocr_6": "",
+  "ocr_items": [
+    {
+      "text": "Kyltti"
+    }
+  ],
+  "old_id": "",
+  "original_date": "",
+  "political_preference": "",
+  "political_themes": "",
+  "positive": 3,
+  "profile_name": "",
+  "provenance": [],
+  "puhti_filename": "",
+  "raw_capture": {
+    "metadata": {
+      "preservation": "legacy-record"
+    },
+    "payload": null,
+    "ref": null
+  },
+  "raw_metadata": {
+    "arena": "elites"
+  },
+  "raw_payload": null,
+  "raw_payload_json": "",
+  "raw_record": {
+    "alignments": [],
+    "analysis": {
+      "completed_at": "2026-01-03T00:00:00+00:00",
+      "entities": [
+        {
+          "label": "hallitus"
+        }
+      ],
+      "formula_of_populism": {
+        "frontier": [
+          "eliitti"
+        ],
+        "us": [
+          "kansa"
+        ]
+      },
+      "nodal_points": [
+        "tekoäly"
+      ],
+      "relations": [
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "status": "done",
+      "summary": "Yhteenveto.",
+      "them": [
+        "eliitti"
+      ],
+      "topics": [
+        "tekoäly"
+      ],
+      "us": [
+        "kansa"
+      ]
+    },
+    "content": {
+      "frames": [
+        {
+          "description": "A lectern."
+        }
+      ],
+      "language": "fi",
+      "media_references": [
+        {
+          "object_ref": "s3://bucket/1.jpg"
+        }
+      ],
+      "ocr": [
+        {
+          "text": "Kyltti"
+        }
+      ],
+      "text": "Tekoälyä koskeva laki.",
+      "title": "Otsikko",
+      "transcripts": [
+        {
+          "language": "fi",
+          "text": "Puhe.",
+          "translated_text": "Speech."
+        }
+      ]
+    },
+    "evidence": [],
+    "human_readable": {
+      "markdown": "# Otsikko",
+      "summary": "Lyhyt."
+    },
+    "intermediate": {
+      "asr": [],
+      "frame_analysis": [],
+      "frames": [],
+      "ocr": [],
+      "stage_outputs": {},
+      "translations": []
+    },
+    "legacy": {
+      "negative": 1,
+      "positive": 3
+    },
+    "provenance": [],
+    "raw_capture": {
+      "metadata": {
+        "preservation": "legacy-record"
+      },
+      "payload": null,
+      "ref": null
+    },
+    "review": {
+      "reviewer": "tomi",
+      "status": "approved"
+    },
+    "schema_version": "1.2.0",
+    "source": {
+      "author": "Aino Esimerkki",
+      "collected_at": "2026-01-02T00:00:00+00:00",
+      "created_at": "2026-01-01T00:00:00+00:00",
+      "language": "fi",
+      "platform": "web",
+      "raw_metadata": {
+        "arena": "elites"
+      }
+    },
+    "source_native_ids": {},
+    "source_units": [],
+    "source_url": "https://example.org/item/1"
+  },
+  "raw_ref": "",
+  "recording_date": "2026-01-01",
+  "recording_datetime": "2026-01-01T00:00:00+00:00",
+  "relations": [
+    {
+      "from": "a",
+      "to": "b"
+    }
+  ],
+  "representations": [],
+  "review": {
+    "reviewer": "tomi",
+    "status": "approved"
+  },
+  "review_status": "approved",
+  "schema_version": "1.2.0",
+  "sentiment_labels": [],
+  "sequence_number": "",
+  "signifiers": [],
+  "social_contract": "",
+  "social_contract_topics": "",
+  "source_author": "Aino Esimerkki",
+  "source_author_fullname": "",
+  "source_country": "",
+  "source_language": "fi",
+  "source_native_ids": {},
+  "source_platform": "web",
+  "source_recording": "",
+  "source_text": "Tekoälyä koskeva laki.",
+  "source_timestamp": "2026-01-01T00:00:00+00:00",
+  "source_type": "",
+  "source_units": [],
+  "source_url": "https://example.org/item/1",
+  "spacy_entities": "",
+  "split_number": "",
+  "summary": "Yhteenveto.",
+  "summary_analysis": "Yhteenveto.",
+  "them": [
+    "eliitti"
+  ],
+  "them_legacy": "eliitti",
+  "topic_assignments": [],
+  "topics": [
+    "tekoäly"
+  ],
+  "topics_legacy": "tekoäly",
+  "transcript": "Puhe.",
+  "translated_text": "Speech.",
+  "uncertainties": [],
+  "us": [
+    "kansa"
+  ],
+  "us_and_them": "",
+  "us_legacy": "kansa",
+  "video_duration": "",
+  "video_file": "s3://bucket/1.jpg",
+  "video_filename": "",
+  "video_id": "",
+  "whisper_language": "fi",
+  "whisper_transcript": "Puhe.",
+  "whisper_translated": "Speech."
+}
