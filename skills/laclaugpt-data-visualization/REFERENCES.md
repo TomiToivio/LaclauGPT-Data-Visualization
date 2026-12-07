@@ -62,6 +62,9 @@ Wilkinson, Leland. 1999. *The Grammar of Graphics*. New York, NY: Springer.
   examples.
 - **Storytelling** — Roth's characteristics of data-driven stories, plus Haroz et al. on
   the connected scatterplot.
+- **Fictional interfaces and cyberpunk visuality** — Yuen's FUI practice and Murphy &
+  Schmeink's critical essays inform composition, diegetic clarity and countervisuality, not
+  scientific encodings.
 
 These are methodological references for visualization design, not sources of empirical
 claims about AI26 or FI27.
@@ -79,11 +82,11 @@ The following are conceptual/methodological foundations, not proof of empirical 
 
 ## NoöPunk webmaster toolkit
 
-Scope: targeted resource descriptions and operational implications based on publisher/author descriptions and publicly available guides; not a claim of full book reading. These sources complement the scientific references above.
+Scope: targeted resource descriptions and operational implications. Sources marked **read in full** have a linked summary and were checked against the supplied edition; the rest are based on publisher/author descriptions and publicly available guides. These sources complement the scientific references above.
 
 ### Cyberpunk interface design
-- [Murphy & Schmeink (eds., 2018), Cyberpunk and Visual Culture](https://www.routledge.com/link/link/p/book/9781138062900) — scholarly interpretation of cyberpunk visual language, cyborgs, technological environments, data flows and cultural meaning.
-- [Jono Yuen / HUDS+GUIS, FUI: How to Design User Interfaces for Film and Games](https://www.hudsandguis.com/fui-media) — practitioner guidance for speculative interfaces and visual storytelling. [HUDS+GUIS inspiration archive](https://www.hudsandguis.com/).
+- **Murphy, Graham J., and Lars Schmeink, eds. 2018.** *Cyberpunk and Visual Culture*. New York: Routledge. ISBN 978-1-138-06290-0. **Read in full.** Fifteen essays on cyberpunk's visual language: image/text, light and neon, the cyborg gaze, cyberspace aesthetics, data worlds, countervisuality. See [summary](../../docs/CYBERPUNK_VISUAL_CULTURE_SUMMARY.md). Use for critique of power, surveillance and visuality; not as a style preset.
+- **Yuen, Jono. 2017.** *FUI: How to Design User Interfaces for Film and Games*. HUDS+GUIS. **Read in full.** Practitioner guide to fictional interfaces: purpose, user, audience, place, story, control, motion, believability and readability. See [summary](../../docs/FUI_SUMMARY.md). Use for composition and diegetic clarity; not as evidence or as a licence for decorative telemetry. [HUDS+GUIS inspiration archive](https://www.hudsandguis.com/).
 - [Cyberpunk 2077 UI Art Bible / designer portfolio](https://www.behance.net/gallery/118663901/Cyberpunk-2077User-Interface-%28Part-1%29?locale=en_US) — study how social, political and technological conditions shape interface aesthetics; create original NoöPunk assets, never copy proprietary game interfaces.
 
 ### Emancipatory / cyborg communist design and communication

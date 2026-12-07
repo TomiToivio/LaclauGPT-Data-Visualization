@@ -169,6 +169,55 @@ NoöPunk (Noösphere + Cyberpunk) design: restrained dark technical palette, rea
 Daily outcomes: record private run ID, timestamp, each task's success/failure/blocked status, evidence, changes/PRs, deferred problems, backups, report delivery and public-safe summary. Use reviewed PRs and explicit host authority; keep the issue open.
 
 
+## Fictional interfaces and cyberpunk visuality (Yuen 2017; Murphy & Schmeink 2018)
+
+Two design sources inform NoöPunk-facing work without dictating scientific encodings. Yuen's FUI
+guide is practitioner advice for interfaces that exist inside a story; Murphy and Schmeink's
+collection is a critical account of cyberpunk's visual language and politics. Use them for
+composition, atmosphere and critique, not as evidence about AI26/FI27. Full citations are in
+[`REFERENCES.md`](REFERENCES.md); summaries are in [`docs/FUI_SUMMARY.md`](../../docs/FUI_SUMMARY.md)
+and [`docs/CYBERPUNK_VISUAL_CULTURE_SUMMARY.md`](../../docs/CYBERPUNK_VISUAL_CULTURE_SUMMARY.md).
+
+**Start from purpose, user, audience and place.** Yuen's approach checklist asks what the
+interface is for, who uses it, who sees it, where it sits, whether it is crucial to the story,
+how it is controlled, how it works, how it moves, what it sounds like and what constraints
+apply ("Checklist: Approaching your interface"). Translate this to research views: what decision
+does the view support, who reads it, in what setting and time, and what would make it mislead.
+
+**Believability is fit, not spectacle.** An interface must fit its world, environment and user;
+decoration that pulls the reader out of the evidence is a failure ("Checklist: Assessing your
+interface"). Pare down to the communicative core before adding detail. "There's no point
+designing something beautiful that fails to communicate what it is required to."
+
+**Readable in the time it is shown.** Film interfaces have seconds; dashboards have glances.
+Use hierarchy, contrast, spacing and motion so the key comparison survives a short look. Do not
+import cinematic microtext, fake precision or decorative telemetry into an analytical view.
+
+**Motion must mean something.** Animation should direct attention, convey urgency or explain a
+mechanism; otherwise remove it. Respect reduced-motion settings and never use motion to mask
+slow loads or unstable data.
+
+**Cyberpunk is a critical visual language, not a palette.** High-tech/low-life contrast, neon
+and noir lighting, vertical cities, screens and data worlds carry a politics of corporate
+power, surveillance, embodiment and exclusion (Murphy & Schmeink, Introduction; Frelik,
+"Cyberpunk's Incarnations of Light"). Use those motifs to interrogate data infrastructure, not
+to make a dashboard look futuristic. Avoid neon-on-black clichés that reduce contrast,
+colour-blind accessibility and trust.
+
+**Data worlds are interfaces, not neutral windows.** A data overlay is a relation that holds
+apart and draws together; it includes and excludes (Ng & Macdonald, "We are Data"). Make
+collection boundaries, aggregation and access visible, and keep surveillance-like features out
+of public views.
+
+**Countervisuality.** A view should let people see against its own default framing: show
+provenance, absences, coverage, alternative readings and who is counted or omitted (Schmeink,
+"Cyberpunk Engagements in Countervisuality"). Do not naturalise the dashboard's world as the
+only visible one.
+
+**Diegetic clarity.** Separate in-world or fictional screens from analytical overlays; label
+which layer is evidence, which is interpretation and which is atmosphere. A beautiful HUD is
+not a substitute for a reproducible figure.
+
 ## NoöPunk webmaster toolkit (issue #429)
 
 Read the [webmaster toolkit in REFERENCES.md](REFERENCES.md#noöpunk-webmaster-toolkit) before design, outreach or content tasks. Use cyberpunk cultural scholarship and fictional interface design for original visual inspiration; Design Justice for participatory accessibility and accountability; creative activism and citizen-media scholarship for understanding public communication; software marketing and open-source guides for useful content, community and sustainable adoption. Keep research findings separate from editorial philosophy and commercial messaging.
