@@ -1,21 +1,67 @@
-# Scientific and design foundations for Visualization
+# References — social-data visualization
 
-These are original summaries, not verbatim reproductions or changes to the locked scientific method.
+Sources behind the `Social-data visualization practice (Beecham 2025)` section of
+[`SKILL.md`](SKILL.md). Citations follow the book's bibliography; the online edition was
+consulted on 2026-12-07.
 
-## DeLanda, Manuel (2016). *Assemblage Theory*. Edinburgh University Press. ISBN 9781474413640.
-Develops Deleuze and Guattari's assemblage concept into a realist, multiscale ontology. Parts retain relative autonomy and can enter other assemblages; their capacities depend on relations. Territorialization and deterritorialization stabilize or transform assemblages; coding and decoding modify their identity. Material and expressive roles coexist. Chapters on history, language, war, science, virtual diagrams and problem-solving illustrate the approach. For graph design, represent heterogeneous entities, typed and time-bounded relations, contextual membership and emergent patterns. A subgraph is an operational representation, not an assemblage in itself; do not infer emergent capacities from degree alone.
+## Primary source
 
-## Bennett, Jane (2010). *Vibrant Matter: A Political Ecology of Things*. Duke University Press. ISBN 9780822346333.
-The preface and chapters 1–2 challenge the notion of inert matter, emphasizing how material things and human actors participate together in distributed agency. Political ecology attends to infrastructures, electricity, food, waste and their effects. For AI26, include platforms, models, data centres, energy and hardware where evidence supports their roles. Make material dependencies visible alongside discursive claims; distinguish causal contribution from intention, and agency from moral/legal responsibility or consciousness. Panpsychism is a separate philosophical position, not an empirical finding of this book.
+Beecham, Roger. 2025. *Visualization for Social Data Science*. Boca Raton, FL: Chapman &
+Hall/CRC. Online edition: <https://vis4sds.github.io/vis4sds/>.
 
-## Carpentier, Nico (2017). *The Discursive-Material Knot: Cyprus in Conflict and Community Media Participation*. Peter Lang. https://doi.org/10.3726/978-1-4331-3754-9
-Develops a non-hierarchical ontology of mutually entangled discursive and material dimensions. The three platforms move from theory to participation, community media and conflict transformation, then to empirical Cyprus community media practices. Assemblages can be contingent or sedimented; discourse matters alongside infrastructures and organizational practices. Apply to evidence-linked representations of articulations, signifiers, actors, institutions, media technologies and material resources. Do not reduce discourse to text or material relations to discourse. Distinguish antagonism/agonism as qualitative theoretical interpretations from graph edges and descriptive metrics. This is a conceptual bridge, not an automatic equivalence between Laclau/Mouffe and DeLanda or a revision of Tomi's locked method.
+## Works cited in the practice rules
 
-## Hogan, Aidan et al. (2021). *Knowledge Graphs*. Synthesis Lectures on Data, Semantics, and Knowledge 22, 1–237. https://doi.org/10.2200/S01125ED1V01Y202109DSK022 — [free book](https://kgbook.org/)
-Introduces graph models including directed edge-labelled, heterogeneous and property graphs, query languages, schema, identity, context, ontologies and rules, inductive techniques and graph quality/refinement. Use stable IDs, typed directed edges, temporal and source context, separate assertions from evidence, distinguish inferred vs observed vs reviewed claims, verify constraints, deduplicate conservatively and keep provenance. Store the graph as a rebuildable projection of canonical MongoDB results; record versions and expose only approved public projections. GraphRAG can retrieve context but does not validate scientific claims.
+Cleveland, William S., and Robert McGill. 1984. "Graphical Perception: Theory,
+Experimentation, and Application to the Development of Graphical Methods." *Journal of the
+American Statistical Association* 79 (387): 531–54. <https://doi.org/10.2307/2288400>.
 
-## Beecham, Roger (2025). *Visualization for Social Data Science*. Chapman & Hall/CRC. [Online book](https://vis4sds.github.io/vis4sds/)
-Chapters on data and visual fundamentals, exploratory analysis, geographic networks, models, uncertainty and visual storytelling emphasize visualization as part of scientific inquiry. Graphics expose structure in imperfect social traces, support comparison and help communicate conclusions; use statistics and graphics together and choose encodings for the question. Examples are R-based and do not cover interactive design; adapt the principles to existing Python dashboard tools. Show denominators, missingness, sampling provenance, uncertainty, time and model coverage; provide alternate views and evidence drill-down; avoid implying causal or ideological claims from encodings.
+Correll, Michael, and Michael Gleicher. 2014. "Error Bars Considered Harmful: Exploring
+Alternate Encodings for Mean and Error." *IEEE Transactions on Visualization and Computer
+Graphics* 20 (12): 2142–51. <https://doi.org/10.1109/TVCG.2014.2346298>.
 
-## Operational synthesis (project proposal)
-Graph theory provides formal representations, assemblage theory guides attention to heterogeneous relations, discourse theory interprets political articulation, social data science validates evidence and visualization reveals patterns. Candidate graph types: source, actor, organization, signifier, attributed claim, platform, material infrastructure, event, assemblage membership. Candidate edges: cites, expresses, participates-in, uses, enables, constrains, contested-by; record evidence, direction, time, provenance, uncertainty and review state. These are proposals for owning-module review, not changes to normative schema. Preserve multiple possible readings, provenance and human review. Keep NoöPunk style original and accessible; use color only with redundant labels/shapes, meaningful contrast, restrained effects and a printable neutral theme.
+Donoho, David. 2017. "50 Years of Data Science." *Journal of Computational and Graphical
+Statistics* 26 (4): 745–66. <https://doi.org/10.1080/10618600.2017.1384734>.
+
+Gleicher, Michael, Danielle Albers, Rick Walker, Ilir Jusufi, Charles D. Hansen, and
+Jonathan C. Roberts. 2011. "Visual Comparison for Information Visualization." *Information
+Visualization* 10 (4): 289–309. <https://doi.org/10.1177/1473871611416549>.
+
+Haroz, Steve, Robert Kosara, and Steven L. Franconeri. 2016. "The Connected Scatterplot for
+Presenting Paired Time Series." *IEEE Transactions on Visualization and Computer Graphics*
+22 (9): 2174–86. <https://doi.org/10.1109/TVCG.2015.2502587>.
+
+Heer, Jeffrey, and Michael Bostock. 2010. "Crowdsourcing Graphical Perception: Using
+Mechanical Turk to Assess Visualization Design." In *Proceedings of the ACM Conference on
+Human Factors in Computing Systems*, 203–12. <https://doi.org/10.1145/1753326.1753357>.
+
+Kinkeldey, Christoph, Alan M. MacEachren, and Jochen Schiewe. 2014. "How to Assess Visual
+Communication of Uncertainty? A Systematic Review of Geospatial Uncertainty Visualisation
+User Studies." *The Cartographic Journal* 51 (4): 372–86.
+<https://doi.org/10.1179/1743277414Y.0000000099>.
+
+Munzner, Tamara. 2014. *Visualization Analysis and Design*. AK Peters Visualization Series.
+Boca Raton, FL: CRC Press.
+
+Roth, Robert E. 2021. "Cartographic Design as Visual Storytelling: Synthesis and Review of
+Map-Based Narratives, Genres, and Tropes." *The Cartographic Journal* 58 (1): 83–114.
+<https://doi.org/10.1080/00087041.2019.1633103>.
+
+Tufte, Edward R. 1983. *The Visual Display of Quantitative Information*. Cheshire, CT:
+Graphics Press.
+
+Tukey, John W. 1977. *Exploratory Data Analysis*. Reading, MA: Addison-Wesley.
+
+Wilkinson, Leland. 1999. *The Grammar of Graphics*. New York, NY: Springer.
+
+## How these are used
+
+- **Design and channels** — Tufte, Wilkinson, Munzner, Cleveland & McGill, Heer & Bostock.
+- **Comparison and exploratory analysis** — Gleicher et al., Tukey, Donoho.
+- **Networks** — the book's geographic-network chapter, built on Munzner's channel rankings.
+- **Uncertainty** — Kinkeldey et al., Correll & Gleicher, and the book's frequency-framing
+  examples.
+- **Storytelling** — Roth's characteristics of data-driven stories, plus Haroz et al. on
+  the connected scatterplot.
+
+These are methodological references for visualization design, not sources of empirical
+claims about AI26 or FI27.
