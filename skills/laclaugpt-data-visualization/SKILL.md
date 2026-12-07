@@ -66,6 +66,10 @@ Local/laptop workflow may read Analysis files/SQLite directly. Linux web-service
 
 Do not run interactive dashboards inside Slurm allocations unless a task explicitly requires a batch-rendering/export job. Do not invent private endpoints, domains, TLS values, CSC project IDs or machine paths.
 
+## Interactive research assistance
+
+For Cyborg Theorist scientific guidance, load the umbrella [laclaugpt skill](https://github.com/TomiToivio/LaclauGPT/blob/main/skills/laclaugpt/SKILL.md) and its research-assistant reference. This repository owns the researcher interface and evidence presentation, not new analytical inference. The `ai26-research-assistant` compatibility entry is not another daily job.
+
 ## Hermes / agent operations
 
 Use `laclaugpt_visualization.integrations.hermes` for effective-config inspection, canonical-input validation, bounded dataset metadata inspection, service validation, summary export, safe cache operations and human-review requests. Do not create a parallel agent-only dashboard or loader stack.
