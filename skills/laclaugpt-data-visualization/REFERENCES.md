@@ -53,6 +53,17 @@ Tukey, John W. 1977. *Exploratory Data Analysis*. Reading, MA: Addison-Wesley.
 
 Wilkinson, Leland. 1999. *The Grammar of Graphics*. New York, NY: Springer.
 
+## Materiality and assemblages
+
+Bennett, Jane. 2010. *Vibrant Matter: A Political Ecology of Things*. Durham, NC: Duke
+University Press.
+
+Deleuze, Gilles, and Félix Guattari. 1987. *A Thousand Plateaus: Capitalism and
+Schizophrenia*. Translated by Brian Massumi. Minneapolis: University of Minnesota Press.
+
+Latour, Bruno. 2005. *Reassembling the Social: An Introduction to Actor-Network-Theory*.
+Oxford: Oxford University Press.
+
 ## How these are used
 
 - **Design and channels** — Tufte, Wilkinson, Munzner, Cleveland & McGill, Heer & Bostock.
@@ -62,6 +73,8 @@ Wilkinson, Leland. 1999. *The Grammar of Graphics*. New York, NY: Springer.
   examples.
 - **Storytelling** — Roth's characteristics of data-driven stories, plus Haroz et al. on
   the connected scatterplot.
+- **Materiality and assemblages** — Bennett's vital materialism, with Latour's actant and
+  Deleuze & Guattari's assemblage, used as an attention discipline rather than a method.
 
-These are methodological references for visualization design, not sources of empirical
-claims about AI26 or FI27.
+These are methodological and conceptual references for visualization design, not sources of
+empirical claims about AI26 or FI27.
