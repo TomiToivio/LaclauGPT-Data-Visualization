@@ -1,4 +1,5 @@
 """Test the shared-codebook reader (#222). Synthetic codebook only."""
+
 from __future__ import annotations
 
 import textwrap

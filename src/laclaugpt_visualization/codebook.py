@@ -3,6 +3,7 @@
 Visualization must display the label the other modules use, in the language the reader selected, for the
 same stable id. This module is the Visualization side of that contract: a reader, not an interpreter.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping
