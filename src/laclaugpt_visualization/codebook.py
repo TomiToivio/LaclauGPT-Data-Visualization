@@ -85,3 +85,15 @@ def load_codebook(path: str | Path) -> CanonicalCodebook:
         pause_other_arenas=bool(scope.get("pause_other_arenas", True)),
         entries=entries,
     )
+
+
+def annotation_label(
+    annotation: Mapping[str, Any], book: CanonicalCodebook, lang: str = "english"
+) -> str:
+    """Label for a Phase 1 annotation, with the codebook that produced it.
+
+    A displayed annotation must be traceable to the vocabulary version that coded it, otherwise two
+    dashboards can show the same id with different meanings and no way to tell which is which (#222).
+    """
+    entry_id = str(annotation.get("entry_id") or annotation.get("concept_id") or "")
+    return f"{book.label(entry_id, lang)} ({book.codebook_id} {book.version})"

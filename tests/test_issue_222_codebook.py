@@ -5,7 +5,7 @@ import textwrap
 
 import pytest
 
-from laclaugpt_visualization.codebook import load_codebook
+from laclaugpt_visualization.codebook import annotation_label, load_codebook
 
 SAMPLE = """
 codebook_id: ai26
@@ -54,3 +54,9 @@ def test_duplicate_ids_are_refused(tmp_path):
     body = SAMPLE + SAMPLE.split("entries:", 1)[1]
     with pytest.raises(ValueError):
         load_codebook(_write(tmp_path, body))
+
+
+def test_annotation_label_carries_the_codebook_version(tmp_path):
+    book = load_codebook(_write(tmp_path, SAMPLE))
+    label = annotation_label({"entry_id": "artificial_intelligence"}, book, lang="finnish")
+    assert label == "Tekoäly (ai26 2026-12-08)"
