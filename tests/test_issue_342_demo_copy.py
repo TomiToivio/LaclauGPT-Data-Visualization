@@ -17,6 +17,8 @@ def _stored() -> dict:
         "_id": "mongo-only",
         "result": {
             "schema_version": "1.0.0",
+            "role": "public",
+            "public_identity": "public_role_only",
             "project_id": "ai26",
             "source_url": "https://example.test/post/1",
             "source_native_ids": {"platform_post_id": "1"},
