@@ -38,6 +38,7 @@ One generic pipeline is the approved direction: projects are versioned configura
 ## Research and methodology
 
 - [Current paper draft](https://github.com/TomiToivio/LaclauGPT/blob/main/PAPER_DRAFT.md) — unpublished, written and edited only by Tomi Toivio.
+- [AI26 arena labels and publication boundary](docs/AI26_ARENA_LABELS.md) — displays the shared arena vocabulary; never assigns one.
 - [Theory and methodology](https://github.com/TomiToivio/LaclauGPT/blob/main/THEORY.md) — Ernesto Laclau and Chantal Mouffe, supported by computational social science.
 - [Research website](https://tomitoivio.github.io/LaclauGPT/) · [Roadmap](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/ROADMAP.md).
 
