@@ -15,7 +15,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from laclaugpt_visualization import demo_provenance
+from laclaugpt_visualization import demo_about, demo_provenance
 from laclaugpt_visualization.admin_profile import (
     AdminProfileError,
     is_admin_mode,
@@ -223,6 +223,7 @@ def run_demo(settings: Settings) -> None:
         f"Demo data: {demo_provenance.provenance_line(provenance, loaded=len(frame))} · "
         "DNA and SNA are experimental Phase 2 products"
     )
+    demo_about.render_demo_about(st, provenance)
     frame = public_demo_frame(frame)
     frame.attrs["public_demo"] = True
     filtered, _filters = _sidebar(frame)
