@@ -59,6 +59,23 @@ Full policy: [docs/RESEARCH_PRACTICE_AND_ATTRIBUTION.md](https://github.com/Tomi
 
 LaclauGPT
 
+## Where this repository sits (issue #244)
+
+Read the [shared project description](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/PROJECT_DESCRIPTION.md)
+before describing this project in a README, an issue or a message, and
+[repository roles and handoff](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/REPOSITORY_ROLES.md) before
+deciding where a change belongs. The methodology and data-stewardship guide is the hub's
+[`docs/ACDT_RESEARCH_STEWARDSHIP.md`](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/ACDT_RESEARCH_STEWARDSHIP.md).
+
+This repository owns **presentation**: it maintains research views and the public demo, and documents which
+release each view reads and which fields it exposes. It reads released analysis objects and bundles and writes
+nothing back into Analysis; it does not acquire material and it does not interpret. The live demo shows only an
+approved public extract and never EP24 material. The same description appears in this repository's README between
+the `shared-description` markers; `python ../LaclauGPT/scripts/sync_shared_description.py --check README.md`
+proves the copy has not drifted.
+
+LaclauGPT
+
 ## Repository skill and daily job (issue #171)
 
 Before interactive or scheduled work in this repository, read `AGENTS.md` and load [`skills/laclaugpt-data-visualization/SKILL.md`](skills/laclaugpt-data-visualization/SKILL.md) in full. That is the canonical Visualization skill; the single daily job for this repository loads the same skill. Do not create a parallel skill for the same responsibility, and do not duplicate module-level tasks here.
