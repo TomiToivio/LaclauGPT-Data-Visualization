@@ -16,6 +16,12 @@ metadata:
 
 # LaclauGPT Data Visualization agent skill
 
+**Repositories, handoff and the shared description (#244).** The inventory of roles and handoffs is
+[repository roles](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/REPOSITORY_ROLES.md), and the canonical wording of the project description is
+[the shared project description](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/PROJECT_DESCRIPTION.md). It owns the views and the public demo, reading only the fields an approved extract exposes. The README carries that description between
+`shared-description` markers; `python ../LaclauGPT/scripts/sync_shared_description.py --check README.md`
+proves a copy has not drifted.
+
 > **Branch policy:** `main` is the active development and integration branch; use `issue-<n>` branches from `main` and reviewed PRs targeting `main`; reserve `stable` for a future approved validated release. Historical phase branches remain archival, not synchronized.
 
 ## When to Use
