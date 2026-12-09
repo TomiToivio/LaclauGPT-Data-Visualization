@@ -23,16 +23,16 @@ AS_OF = "2026-12-01T23:52:11.158000+00:00"
 
 
 def manifest(**overrides) -> BundleProvenance:
-    values: dict[str, object] = dict(
-        bundle=Path("/srv/demo/ai26-20261202/records.jsonl"),
-        manifest_present=True,
-        records=23100,
-        data_as_of=AS_OF,
-        generated_at="2026-12-02T00:27:49.728316+00:00",
-        platforms=("arxiv", "bluesky", "youtube"),
-        platforms_requested=("arxiv", "bluesky", "youtube"),
-        is_full_corpus=True,
-    )
+    values: dict[str, object] = {
+        "bundle": Path("/srv/demo/ai26-20261202/records.jsonl"),
+        "manifest_present": True,
+        "records": 23100,
+        "data_as_of": AS_OF,
+        "generated_at": "2026-12-02T00:27:49.728316+00:00",
+        "platforms": ("arxiv", "bluesky", "youtube"),
+        "platforms_requested": ("arxiv", "bluesky", "youtube"),
+        "is_full_corpus": True,
+    }
     values.update(overrides)
     return BundleProvenance(**values)  # type: ignore[arg-type]
 
