@@ -19,7 +19,13 @@ def test_public_demo_renders_only_approved_tabs(monkeypatch, tmp_path):
         "schema_version": "1.0.0",
         "project_id": "ai26",
         "source_url": "https://example.test/1",
-        "source": {"platform": "x", "author": "synthetic"},
+        "source": {
+            "platform": "x",
+            "author": "synthetic",
+            "arena": "elites",
+            "role": "public",
+            "public_identity": "public_role_only",
+        },
         "content": {"title": "Synthetic record", "text": "AI policy example"},
         "analysis": {"summary": "Example", "formations": ["ai safety"]},
     }

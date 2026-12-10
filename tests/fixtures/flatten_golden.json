@@ -10,6 +10,7 @@
   "analysis_objects": [],
   "analysis_status": "done",
   "analysis_timestamp": "2026-01-03T00:00:00+00:00",
+  "arena": "unknown",
   "author_username": "Aino Esimerkki",
   "classifications": [],
   "codebook_refs": [],
@@ -115,6 +116,7 @@
   "positive": 3,
   "profile_name": "",
   "provenance": [],
+  "public_identity": null,
   "puhti_filename": "",
   "raw_capture": {
     "metadata": {
@@ -246,12 +248,14 @@
       "to": "b"
     }
   ],
+  "relevance": null,
   "representations": [],
   "review": {
     "reviewer": "tomi",
     "status": "approved"
   },
   "review_status": "approved",
+  "role": null,
   "schema_version": "1.2.0",
   "sentiment_labels": [],
   "sequence_number": "",
