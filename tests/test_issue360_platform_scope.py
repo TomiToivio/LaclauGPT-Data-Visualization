@@ -26,12 +26,16 @@ SPEC.loader.exec_module(exporter)
 def record(
     platform: str | None, *, text: str = "synthetic text", url: str = "https://example.invalid/1"
 ) -> dict:
-    source = {"created_at": "2026-11-30T04:00:00Z", "author": "example"}
+    source = {"created_at": "2026-11-30T04:00:00Z", "author": "example", "arena": "elites"}
     if platform is not None:
         source["platform"] = platform
     return {
         "schema_version": "1.2.0",
         "project_id": "ai26",
+        # Issue #444: a public row must declare its role and identity policy. A synthetic record
+        # declares them here; the exporter may not infer permission from a platform or an arena.
+        "role": "public",
+        "public_identity": "public_role_only",
         "source_url": url,
         "source": source,
         "content": {"text": text, "language": "en"},

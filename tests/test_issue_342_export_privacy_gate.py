@@ -22,6 +22,8 @@ def _record(project: str = "ai26") -> dict:
         "project_id": project,
         "schema_version": "1.0",
         "source_url": "https://example.invalid/fixture",
+        "role": "public",
+        "public_identity": "public_role_only",
         "source": {"platform": "rss", "arena": "elites"},
         "content": {"text": "synthetic text"},
         "analysis": {"affects": [{"label": "concern", "review_status": "private"}]},
@@ -62,9 +64,17 @@ def test_graph_nested_private_identifiers_block_export(tmp_path: Path) -> None:
 
 
 def test_graph_structural_ids_are_not_forbidden(tmp_path: Path) -> None:
+    """A structural node id is not a private identifier, but #444 still refuses a public graph.
+
+    Two separate facts, pinned together: the identifier rule does not treat ``node-a`` as a
+    private evidence handle, and since #444 the exporter refuses any public graph until nodes
+    and edges carry role-reviewed provenance ("export records only"). Re-enabling graph export
+    is a disclosure decision, not a fixture fix.
+    """
     graph = {"project_id": "ai26", "nodes": [{"id": "node-a"}], "edges": []}
-    manifest = bundle.write_bundle([_record()], tmp_path, graph=graph)
-    assert "graph.json" in manifest["files"]
+    assert bundle.collect_public_violations(graph, graph=True) == []
+    with pytest.raises(ValueError, match="role-reviewed node and edge provenance"):
+        bundle.write_bundle([_record()], tmp_path, graph=graph)
 
 
 def test_non_ai26_graph_fails_closed(tmp_path: Path) -> None:

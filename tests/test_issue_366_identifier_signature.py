@@ -53,6 +53,9 @@ def test_write_bundle_publishes_a_row_whose_text_mentions_tev() -> None:
         "source_url": "https://example.invalid/paper",
         "project_id": "ai26",
         "result": {
+            "role": "public",
+            "public_identity": "public_role_only",
+            "arena": "elites",
             "content": {"title": "Tev: Scaling Long-Horizon Agentic Environments", "text": "body"},
             "analysis": {"summary": "s"},
         },
@@ -67,6 +70,9 @@ def test_a_row_carrying_an_evidence_handle_is_refused_at_write_time() -> None:
         "source_url": "https://example.invalid/paper",
         "project_id": "ai26",
         "result": {
+            "role": "public",
+            "public_identity": "public_role_only",
+            "arena": "elites",
             "content": {"title": "t", "text": "quoted from ev:9f2c1ab4"},
             "analysis": {"summary": "s"},
         },
