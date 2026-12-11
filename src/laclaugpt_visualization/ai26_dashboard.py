@@ -70,7 +70,7 @@ from laclaugpt_visualization.ai26_trends import (
 )
 from laclaugpt_visualization.config import Settings, get_settings
 from laclaugpt_visualization.data import load_frame
-from laclaugpt_visualization.demo_auth import auth_config_path, configured_password
+from laclaugpt_visualization.demo_auth import auth_config_path, configured_password, require_login
 
 #: Views a public copy may render (issue #342). Everything else reads a private service, writes
 #: review state, or exposes host configuration, so a demo copy does not build those tabs at all.
@@ -309,6 +309,8 @@ def run() -> None:
         # research deployment below is untouched because demo mode defaults to off.
         return run_demo(settings)
     st.set_page_config(page_title="LaclauGPT AI26 Research Dashboard", layout="wide")
+    if admin_profile is not None and not require_login():
+        return
     render_header()
     if admin_profile is not None:
         st.caption(describe_admin_profile(admin_profile))
