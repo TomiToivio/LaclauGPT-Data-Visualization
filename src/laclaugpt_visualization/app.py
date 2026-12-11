@@ -13,6 +13,7 @@ from laclaugpt_visualization.canonical import LEGACY_COLUMNS
 from laclaugpt_visualization.config import get_settings
 from laclaugpt_visualization.admin_profile import is_admin_mode
 from laclaugpt_visualization.admin_wiki_page import render_admin_wiki
+from laclaugpt_visualization.admin_codebooks_page import render_admin_codebooks
 from laclaugpt_visualization.data import filter_frame, load_frame
 from laclaugpt_visualization.ep24 import country_counts as ep24_country_counts
 from laclaugpt_visualization.ep24 import dimension_counts as ep24_dimension_counts
@@ -1414,6 +1415,8 @@ def _render_mode(frame, mode: str) -> None:
         # appears on a regular dashboard.
         labels.append("Admin Wiki")
         pages.append(lambda current_frame: render_admin_wiki(get_settings()))
+        labels.append("Admin Codebooks")
+        pages.append(lambda current_frame: render_admin_codebooks(get_settings()))
     for tab, page in zip(st.tabs(labels), pages, strict=True):
         with tab:
             page(frame)
