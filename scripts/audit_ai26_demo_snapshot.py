@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from export_ai26_demo_bundle import audit_public_payload
+from export_ai26_demo_bundle import audit_public_payload, audit_public_record
 
 
 def _digest(path: Path) -> str:
@@ -51,6 +51,7 @@ def audit_received_bundle(directory: Path) -> int:
             record: Any = json.loads(line)
             if not isinstance(record, dict) or record.get("project_id") != "ai26":
                 raise ValueError(f"record {count}: not explicitly AI26")
+            audit_public_record(record)
             audit_public_payload(record, location=f"records[{count}]")
             count += 1
     if count <= 0 or count != manifest.get("records"):
@@ -61,6 +62,7 @@ def audit_received_bundle(directory: Path) -> int:
         if not isinstance(graph, dict):
             raise ValueError("graph must be an object")
         audit_public_payload(graph, graph=True, location="graph")
+        raise ValueError("graph publication requires role-reviewed provenance")
     return count
 
 

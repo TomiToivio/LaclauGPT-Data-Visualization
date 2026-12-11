@@ -32,6 +32,8 @@ PLATFORMS = ("x", "bluesky", "mastodon", "rss", "web", "arxiv", "openalex", "pod
 def _record(platform: str, n: int) -> dict:
     return {
         "project_id": "ai26",
+        "role": "public",
+        "public_identity": "public_role_only",
         "source_url": f"https://example.org/{platform}/{n}",
         "source": {"platform": platform, "created_at": "2026-11-01T00:00:00Z", "arena": "elites"},
         "content": {"text": f"a {platform} document"},

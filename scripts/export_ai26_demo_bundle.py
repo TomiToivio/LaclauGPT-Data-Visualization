@@ -42,6 +42,10 @@ from typing import Any
 
 ALLOWED_SOURCE = (
     "platform",
+    "role",
+    "public_identity",
+    "relevance",
+    "country",
     "author",
     "author_fullname",
     "created_at",
@@ -458,17 +462,46 @@ def public_record(
         platform = str(source.get("platform") or "").strip().casefold() or "unknown"
         if platform not in {item.casefold() for item in platforms}:
             return None
+    # Explicit contribution-level disclosure metadata survives a second projection.
+    # An arena, account name or platform cannot establish permission to identify.
+    contexts = [document, record, source]
+    for part in (document, record):
+        origin = part.get("source")
+        if isinstance(origin, Mapping):
+            contexts.append(origin)
+            if isinstance(origin.get("raw_metadata"), Mapping):
+                contexts.append(origin["raw_metadata"])
+        privacy = part.get("privacy")
+        if isinstance(privacy, Mapping) and privacy.get("identity") == "withheld":
+            return None
+
+    def declarations(key: str) -> list:
+        return [part[key] for part in contexts if key in part]
+
+    roles = declarations("role")
+    policies = declarations("public_identity")
+    if not roles or any(role != "public" for role in roles):
+        return None
+    if not policies or any(policy != "public_role_only" for policy in policies):
+        return None
+    relevance = declarations("relevance")
+    if any(value != "relevant" for value in relevance):
+        return None
+    arenas = []
+    for value in declarations("arenas") + declarations("arena"):
+        values = value if isinstance(value, list) else str(value).split(" + ")
+        for label in values:
+            label = "elites" if label == "elite" else label
+            if label not in ("elites", "grassroots", "parliamentary"):
+                return None
+            if label not in arenas:
+                arenas.append(label)
+    if not arenas or ("grassroots" in arenas and not relevance):
+        return None
     source_out = _pick(source, ALLOWED_SOURCE)
-    # The canonical record keeps the arena at the top level, while the view frame expects it on
-    # source. Do not drop a whole arena from the public bundle because of that shape difference.
-    arena = str(
-        record.get("arena")
-        or source.get("arena")
-        or (source.get("raw_metadata") or {}).get("arena")
-        or ""
-    ).strip()
-    if arena:
-        source_out["arena"] = arena
+    source_out.update(role="public", public_identity="public_role_only", arena=" + ".join(arenas))
+    if relevance:
+        source_out["relevance"] = "relevant"
     out: dict[str, Any] = {
         "schema_version": str(record.get("schema_version") or ""),
         "source_url": source_url,
@@ -570,6 +603,7 @@ def _synthetic() -> list[dict[str, Any]]:
         },
     ]
     for row in rows:
+        row["source"].update(role="public", public_identity="public_role_only", relevance="relevant")
         row.update({"schema_version": "1.0.0", "project_id": "ai26"})
     return [row for row in rows if row["source_url"]]
 
@@ -674,6 +708,9 @@ def audit_public_record(row: Mapping[str, Any]) -> None:
     if set(row) != allowed:
         raise ValueError("unexpected public record fields")
 
+    if public_record(row, require_text=False) is None:
+        raise ValueError("record lacks an eligible public contribution role or arena")
+
     def scalar(value: Any) -> None:
         if not isinstance(value, (str, int, float, bool, type(None))):
             raise TypeError("unexpected nested public value")
@@ -743,6 +780,8 @@ def write_bundle(
         leaks.extend(collect_public_violations(row, location=f"records[{index}]"))
     if graph is not None:
         leaks.extend(collect_public_violations(graph, graph=True))
+    if graph is not None and not leaks:
+        raise ValueError("public graph requires role-reviewed node and edge provenance; export records only")
     if leaks:
         shown = "\n  ".join(leaks[:10])
         raise ValueError(
@@ -1019,6 +1058,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         def export_rows() -> Iterable[Mapping[str, Any]]:
             seen: set[str] = set()
             for record in records_cursor:
+                if record.get("source_url"):
+                    seen.add(str(record["source_url"]))
                 row = public_record(record, require_text=False)
                 if row is None:
                     continue

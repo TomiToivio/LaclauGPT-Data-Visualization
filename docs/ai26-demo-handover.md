@@ -84,7 +84,11 @@ exits non-zero, so a failed update never leaves a half-switched copy.
 
 Open the copy in a browser, not only the health endpoint. A healthy public demo shows the banner
 **"Public demonstration of non-official AI26 research · read-only"**, the deployed revision, the
-data-as-of line, and exactly three tabs — **Explore**, **Networks**, **Records**. A rendered page
+data-as-of line, and exactly three tabs — **Explore**, **Networks**, **Records**. It also carries a closed
+**"About this demo"** expander (`demo_about.py`, #244): the project description, the dataset scope read from
+the bundle's own manifest, the boundary statement, and links to the methods site, the source repository and
+the data publication policy. If the expander reports that the bundle does not record its own scope, the
+bundle is missing a readable `manifest.json` — fix the bundle rather than the page. A rendered page
 that still shows a research sidebar (*DNA*, *SNA*, *Control Plane*, *Graph Context Explorer*,
 *Deploy*) is not a broken guard — it is a copy started from a **source checkout**, whose `pages/`
 directory Streamlit advertises automatically. Run the copy from the release archive: the archive

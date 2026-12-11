@@ -15,6 +15,26 @@ LaclauGPT releases are archived in Zenodo.
 
 Explore and review canonical research results using dashboards, charts and network views. Visualization does not collect sources or generate new scientific classifications.
 
+<!-- shared-description:start -->
+**LaclauGPT** is the research hub of **Discourse Machine** — the Anarcho-Computational/Discourse-Theoretical
+Machine (AC/DT) — an open-source pipeline for collecting, analysing and visualising research data.
+[Tomi Toivio](https://orcid.org/0000-0002-1335-0478) created it in
+[HEPP at the University of Helsinki](https://www.helsinki.fi/en/conferences/emotions-populism-and-polarised-politics-media-and-culture)
+for the 2024 European Parliament election study (EP24). It brings social science and social data science
+together through multimodality, Laclau and Mouffe's discourse theory, and large language models.
+
+Credit the collective research design separately from software authorship. [Palonen et al.](https://doi.org/10.20901/an.23.06)
+describe AC/DT as an interpretive practice. Drawing on Feyerabend, researchers choose and revise methods as the
+material and research question demand. In EP24, researchers observed what curated feeds showed during a
+common collection period, kept field notes and used computational annotation to revisit the videos. A feed
+observation, an LLM annotation and a researcher's interpretation each have a different evidential status.
+Preserve those distinctions when documenting how a political claim was inferred from speech, images or sound.
+The paper credits researchers from [CO3](https://www.co3socialcontract.eu/), [PLEDGE](https://www.pledgeproject.eu/),
+[MORES](https://mores-horizon.eu/about) and [ENDURE](https://www.endure-project.org/project/index.html). See
+[Palonen et al., pp. 168–171](https://hrcak.srce.hr/file/508014) and the
+[Helka record](https://helka.helsinki.fi/permalink/358UOH_INST/1ict7no/cdi_crossref_primary_10_20901_an_23_06).
+<!-- shared-description:end -->
+
 ## Research projects
 
 | Project | Status | Focus |
@@ -37,7 +57,7 @@ One generic pipeline is the approved direction: projects are versioned configura
 
 ## Research and methodology
 
-- [Current paper draft](https://github.com/TomiToivio/LaclauGPT/blob/main/PAPER_DRAFT.md) — unpublished, written and edited only by Tomi Toivio.
+- [Four manuscripts](https://github.com/TomiToivio/LaclauGPT/blob/main/MANUSCRIPTS.md) — separate unpublished publications, written and edited only by Tomi Toivio; only the AI26 project plan has a dated deadline.
 - [AI26 arena labels and publication boundary](docs/AI26_ARENA_LABELS.md) — displays the shared arena vocabulary; never assigns one.
 - [Theory and methodology](https://github.com/TomiToivio/LaclauGPT/blob/main/THEORY.md) — Ernesto Laclau and Chantal Mouffe, supported by computational social science.
 - [Research website](https://tomitoivio.github.io/LaclauGPT/) · [Roadmap](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/ROADMAP.md).
@@ -233,12 +253,13 @@ The original LaclauGPT pipeline was used in the **2024 European Parliament elect
 
 <!-- project-background:end -->
 
-## Stable main and development workflow (2026-12-01)
+## Branch model: main is the development branch until a stable version (2026-12-11)
 
-- `main` is the stable production and scientific release branch, not a routine development target. Use tested releases or pinned commits for reproducible research.
-- `develop` is the shared integration branch. Start each issue on a short-lived `feature/issue-<n>-<slug>` or `fix/issue-<n>-<slug>` branch from current `develop`. Open PRs against `develop`, not `main`.
+- **`main` is the up-to-date development and integration branch.** There is no separate integration branch: reviewed pull requests land on `main`, and `main` is the state every agent reads before starting work.
+- **`main` becomes stable only when Tomi declares a stable version.** Until then `main` is development; production and reproducible research use a pinned, validated commit or release, and `main` is never deployed automatically.
+- **Development branches are named after the issue: `issue-<n>`** (for example `issue-460`), cut from current `main` with one reviewed pull request against `main`. Do not open a second branch for an issue that already has one; work that needs its own branch needs its own issue.
+- **All agents working an issue collaborate in that same `issue-<n>` branch.** Fetch it before your first commit, continue on it instead of creating a parallel branch, and push early; check the issue comments before starting and before pushing, state which files you are touching, and pull before you push. Two branches for one issue are two half-answers the reviewer has to join by hand.
+- **`develop` and `development` are retired.** Their history is preserved; they are not advanced, synchronized, branched from or merged into, and no pull request targets them.
+- **`stable` is reserved** for a version Tomi explicitly declares after validation.
 - Agents must not commit directly to `main`, merge their own PRs without human review, or force-push shared branches. Run the existing quality gates and relevant integration tests before requesting review.
-- Promote a validated `develop` snapshot to `main` through a reviewed release PR only with Tomi's approval. Verify cross-module compatibility, data migrations, and end-to-end operation; record the release tag or commit.
-- An urgent production hotfix may branch from `main` only with Tomi's explicit approval; review and test it, merge through a PR, and incorporate the fix back into `develop`.
-- Production Laskin, Roihu and Jeeves deployments use stable `main` or a pinned validated release. Test development builds in isolated checkouts and test datasets; never disrupt active jobs or silently change production.
-- Historical branches are archival, not development or synchronization targets. The current manuscript ownership and all privacy, provenance and TOMI-LOCKED rules remain unchanged.
+- Historical `phase-*`, `feature/*` and legacy branches are archival: read them for history, never develop on them. Manuscript ownership and all privacy, provenance and TOMI-LOCKED rules remain unchanged.

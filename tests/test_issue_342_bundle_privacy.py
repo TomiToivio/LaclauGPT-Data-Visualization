@@ -29,6 +29,8 @@ def _record(analysis: dict) -> dict:
     return {
         "_id": "mongo-internal-id",
         "project_id": "ai26",
+        "role": "public",
+        "public_identity": "public_role_only",
         "source_url": "https://example.org/a",
         "source": {"platform": "web", "author": "someone", "created_at": "2026-11-01T00:00:00Z",
                    "arena": "elites", "raw_metadata": {"secret": "x"}},

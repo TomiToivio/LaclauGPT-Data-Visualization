@@ -35,6 +35,9 @@ def _stored(project_id: str | None = "ai26") -> dict:
     document = {
         "source_url": "https://example.invalid/a",
         "result": {
+            "role": "public",
+            "public_identity": "public_role_only",
+            "arena": "parliamentary",
             "content": {"title": "t", "text": "a body long enough to be a record"},
             "analysis": {"summary": "s"},
         },

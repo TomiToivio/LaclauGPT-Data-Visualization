@@ -15,7 +15,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from laclaugpt_visualization import demo_provenance
+from laclaugpt_visualization import demo_about, demo_provenance
 from laclaugpt_visualization.admin_profile import (
     AdminProfileError,
     is_admin_mode,
@@ -120,7 +120,20 @@ def public_demo_frame(frame: pd.DataFrame) -> pd.DataFrame:
     on ``field in frame``, so a dropped column removes its widget instead of rendering an empty one.
     """
     keep = [field for field in PUBLIC_FIELDS if field in frame]
-    return frame[keep].copy()
+    def eligible(row):
+        arena = row.get("arena")
+        labels = arena.split(" + ") if isinstance(arena, str) else []
+        return (
+            row.get("role") == "public"
+            and row.get("public_identity") == "public_role_only"
+            and bool(labels)
+            and all(label in {"elite", "elites", "grassroots", "parliamentary"} for label in labels)
+            and (row.get("relevance") == "relevant" or
+                 ("grassroots" not in labels and pd.isna(row.get("relevance"))))
+        )
+
+    mask = [eligible(row) for row in frame.to_dict("records")]
+    return frame.loc[mask, keep].copy()
 CAVEAT = (
     "Visualization is descriptive. Frequency, centrality, clustering, semantic proximity and "
     "layout position do not by themselves establish hegemony, nodal status, equivalence, "
@@ -210,6 +223,7 @@ def run_demo(settings: Settings) -> None:
         f"Demo data: {demo_provenance.provenance_line(provenance, loaded=len(frame))} · "
         "DNA and SNA are experimental Phase 2 products"
     )
+    demo_about.render_demo_about(st, provenance)
     frame = public_demo_frame(frame)
     frame.attrs["public_demo"] = True
     filtered, _filters = _sidebar(frame)
@@ -385,4 +399,3 @@ def run() -> None:
 
 if __name__ == "__main__":
     run()
-
