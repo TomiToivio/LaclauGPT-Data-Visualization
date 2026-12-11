@@ -808,13 +808,21 @@ def write_bundle(
     ]
     now = datetime.now(UTC)
     recent = [stamp for stamp in parsed_stamps if stamp <= now + timedelta(days=1)]
+    # Issue #439: the one-day grace window keeps clock-skewed and slightly-ahead publication dates in
+    # the sample, but the newest of them must not be advertised as the moment the data is "as of".
+    # A visitor cannot tell a future label apart from a stale bundle, and the label is the only
+    # freshness signal the public page has. Clamp it to ``now`` and say in the manifest that the
+    # clamp happened, so the advertised as-of never claims a collection moment that has not arrived.
+    newest = max(recent or parsed_stamps) if parsed_stamps else None
+    clamped_as_of = bool(not as_of and newest is not None and newest > now)
     data_as_of = as_of or (
-        max(recent or parsed_stamps).astimezone(UTC).isoformat() if parsed_stamps else ""
+        min(newest, now).astimezone(UTC).isoformat() if newest is not None else ""
     )
     manifest = {
         "bundle_version": 1,
         "generated_at": datetime.now(UTC).isoformat(),
         "data_as_of": data_as_of,
+        "data_as_of_clamped": clamped_as_of,
         "source": source_label,
         "code_revision": _revision(),
         "records": len(kept),
