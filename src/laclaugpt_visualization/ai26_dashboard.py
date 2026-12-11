@@ -367,6 +367,9 @@ def run() -> None:
     research_chat_allowed = surfaces.allows("research_chat")
     if research_chat_allowed:
         tab_names.append("Cyborg Theorist")
+    admin_allowed = surfaces.allows("admin_controls")
+    if admin_allowed:
+        tab_names.append("Admin")
     if surfaces.refused:
         st.sidebar.caption(surface_policy.describe(surfaces))
     tabs = st.tabs(tab_names)
@@ -397,6 +400,11 @@ def run() -> None:
 
         with optional_tabs[0]:
             render_research_assistant(st, settings, filters)
+    if admin_allowed:
+        from laclaugpt_visualization.admin_workspace import render_admin_workspace
+
+        with optional_tabs[-1]:
+            render_admin_workspace(st, snapshot, filtered)
 
 
 if __name__ == "__main__":
