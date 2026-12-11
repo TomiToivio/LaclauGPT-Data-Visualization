@@ -13,6 +13,10 @@ import pandas as pd
 from laclaugpt_visualization.config import Settings
 from laclaugpt_visualization.data import normalize_frame
 from laclaugpt_visualization.distributed import ProjectNamespace
+from laclaugpt_visualization.result_selection import (
+    count_current_results,
+    select_current_results,
+)
 
 
 def _mongo_client(settings: Settings):
@@ -135,12 +139,17 @@ def load_ai26_snapshot(settings: Settings, *, limit: int | None = DEFAULT_PAGE_S
             return list(cursor.limit(limit)) if limit is not None else list(cursor)
 
         records = read("records")
-        analyses = read("analyzed")
+        # #757: a result row is not a document. Select one current result per source identity
+        # before joining, and count documents rather than rows, or every AI26 denominator is
+        # inflated by the number of re-analyses.
+        analyses = select_current_results(
+            db[names["analyzed"]], project_id=AI26_PROJECT_ID, limit=limit
+        )
         # Public credentials need no access to operational collections.
         processing = [] if settings.demo_mode else read("processing")
         counts = {
             "records": db[names["records"]].count_documents(query),
-            "analyzed": db[names["analyzed"]].count_documents(query),
+            "analyzed": count_current_results(db[names["analyzed"]], project_id=AI26_PROJECT_ID),
             "processing": 0 if settings.demo_mode else db[names["processing"]].count_documents(query),
         }
         newest_analyzed = db[names["analyzed"]].find_one(
@@ -151,12 +160,12 @@ def load_ai26_snapshot(settings: Settings, *, limit: int | None = DEFAULT_PAGE_S
     finally:
         client.close()
 
-    # Preserve the existing join policy: the last result encountered for each
-    # identity is used, and analyses with no matching source remain visible.
+    # One current result per identity now, so the join is unambiguous; analyses with no matching
+    # source remain visible rather than being dropped silently.
     analysis_by_id = {}
     for analysis in analyses:
         identity = _identity(analysis)
-        if identity:
+        if identity and identity not in analysis_by_id:
             analysis_by_id[identity] = analysis
 
     merged = []

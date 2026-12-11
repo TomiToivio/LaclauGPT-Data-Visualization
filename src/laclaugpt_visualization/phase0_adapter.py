@@ -7,9 +7,11 @@ boundary.
 """
 from __future__ import annotations
 
-from copy import deepcopy
 import math
+from copy import deepcopy
 from typing import Any
+
+from .arena_contract import display_labels, normalise_arena
 
 _PHASE0_KEYS = (
     "phase0",
@@ -134,7 +136,10 @@ def adapt_phase0(record: dict[str, Any]) -> dict[str, Any]:
     )
     language = _text_value(source.get("language"), metadata.get("language"))
     title = _text_value(source.get("title"), validated.get("title"), metadata.get("title"))
-    arena = _text_value(source.get("arena"), metadata.get("arena"))
+    # Arena is rendered from the shared vocabulary, never derived from author, platform or hashtag
+    # (#444, contract ai26-arenas-v1). An unrecognised stored value renders as unknown rather than
+    # passing through as if it were a fourth arena.
+    arena = normalise_arena(_text_value(source.get("arena"), metadata.get("arena")))
 
     entities = _labels(validated.get("entities") or summary.get("entities"))
     topics = _labels(validated.get("topics") or summary.get("topics"))
@@ -164,6 +169,7 @@ def adapt_phase0(record: dict[str, Any]) -> dict[str, Any]:
         "source_author": str(actor),
         "source_language": str(language),
         "source_arena": str(arena),
+        "source_arena_labels": display_labels({"arena": arena}),
         "content_title": str(title),
         "summary": summary_text,
         "human_readable_summary": summary_text,
