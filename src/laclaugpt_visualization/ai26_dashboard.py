@@ -70,7 +70,7 @@ from laclaugpt_visualization.ai26_trends import (
 )
 from laclaugpt_visualization.config import Settings, get_settings
 from laclaugpt_visualization.data import load_frame
-from laclaugpt_visualization.demo_auth import auth_config_path, configured_password
+from laclaugpt_visualization.demo_auth import auth_config_path, configured_password, require_login
 
 #: Views a public copy may render (issue #342). Everything else reads a private service, writes
 #: review state, or exposes host configuration, so a demo copy does not build those tabs at all.
@@ -309,6 +309,8 @@ def run() -> None:
         # research deployment below is untouched because demo mode defaults to off.
         return run_demo(settings)
     st.set_page_config(page_title="LaclauGPT AI26 Research Dashboard", layout="wide")
+    if admin_profile is not None and not require_login():
+        return
     render_header()
     if admin_profile is not None:
         st.caption(describe_admin_profile(admin_profile))
@@ -365,6 +367,9 @@ def run() -> None:
     research_chat_allowed = surfaces.allows("research_chat")
     if research_chat_allowed:
         tab_names.append("Cyborg Theorist")
+    admin_allowed = surfaces.allows("admin_controls")
+    if admin_allowed:
+        tab_names.append("Admin")
     if surfaces.refused:
         st.sidebar.caption(surface_policy.describe(surfaces))
     tabs = st.tabs(tab_names)
@@ -395,6 +400,11 @@ def run() -> None:
 
         with optional_tabs[0]:
             render_research_assistant(st, settings, filters)
+    if admin_allowed:
+        from laclaugpt_visualization.admin_workspace import render_admin_workspace
+
+        with optional_tabs[-1]:
+            render_admin_workspace(st, snapshot, filtered)
 
 
 if __name__ == "__main__":
