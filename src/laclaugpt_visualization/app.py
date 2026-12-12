@@ -11,6 +11,11 @@ import streamlit as st
 
 from laclaugpt_visualization.canonical import LEGACY_COLUMNS
 from laclaugpt_visualization.config import get_settings
+from laclaugpt_visualization.admin_profile import is_admin_mode
+from laclaugpt_visualization.admin_wiki_page import render_admin_wiki
+from laclaugpt_visualization.admin_codebooks_page import render_admin_codebooks
+from laclaugpt_visualization.admin_datasets_page import render_admin_datasets
+from laclaugpt_visualization.admin_resolution_page import render_admin_resolution
 from laclaugpt_visualization.data import filter_frame, load_frame
 from laclaugpt_visualization.ep24 import country_counts as ep24_country_counts
 from laclaugpt_visualization.ep24 import dimension_counts as ep24_dimension_counts
@@ -1406,6 +1411,20 @@ def _render_mode(frame, mode: str) -> None:
     plugin_labels, plugin_pages = _plugin_driven_tabs(frame, mode)
     labels.extend(plugin_labels)
     pages.extend(plugin_pages)
+    if is_admin_mode():
+        # Issue #346: the private admin profile may render the entity wiki page.
+        # Outside admin mode the tab is absent, so the editing surface never
+        # appears on a regular dashboard.
+        labels.append("Admin Wiki")
+        pages.append(lambda current_frame: render_admin_wiki(get_settings()))
+        labels.append("Admin Codebooks")
+        pages.append(lambda current_frame: render_admin_codebooks(get_settings()))
+        labels.append("Admin Datasets")
+        pages.append(
+            lambda current_frame: render_admin_datasets(get_settings(), current_frame)
+        )
+        labels.append("Admin Resolution")
+        pages.append(lambda current_frame: render_admin_resolution(get_settings()))
     for tab, page in zip(st.tabs(labels), pages, strict=True):
         with tab:
             page(frame)
