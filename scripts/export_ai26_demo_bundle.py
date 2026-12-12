@@ -55,6 +55,25 @@ ALLOWED_SOURCE = (
 )
 ALLOWED_CONTENT = ("title", "text", "language")
 
+#: Arenas whose members speak in a public role: an MP or a party acting as itself is named in the
+#: record. Everyone else in the corpus is an ordinary person commenting on politics, and a
+#: demonstration dashboard is not a reason to publish a private individual's handle. The allowlist
+#: above says a record is in scope; it does not say its speaker is a public figure.
+PUBLIC_ROLE_ARENAS = frozenset({"elites", "parliamentary"})
+
+
+def pseudonymise(value: str) -> str:
+    """Return a stable, non-reversible handle so one speaker's records still group together.
+
+    Stable because the dashboard's actor views count distinct speakers; non-reversible because
+    the bundle is public and the underlying handle never leaves the private store. The prefix and
+    width are fixed: already-published bundles carry ``anon:`` plus ten hex characters, and a
+    change here would silently split one speaker into two identities across bundle versions.
+    """
+    digest = hashlib.sha256(value.strip().casefold().encode("utf-8")).hexdigest()
+    return f"anon:{digest[:10]}"
+
+
 #: Platforms a public bundle may carry out of the box. ``unknown`` is deliberately absent: a record whose
 #: platform could not be identified at capture is not a record the study has decided to publish, and a demo
 #: bundle that silently includes those quietly widens the approved scope.
@@ -500,6 +519,15 @@ def public_record(
         return None
     source_out = _pick(source, ALLOWED_SOURCE)
     source_out.update(role="public", public_identity="public_role_only", arena=" + ".join(arenas))
+    # ``public_identity="public_role_only"`` is a declaration, not an anonymiser: the storage
+    # contract lets a record declare that only its public role may be shown, while the record
+    # itself still carries the handle. Anonymise here, before the record leaves the private side,
+    # and treat a mixed-arena speaker as private if any of their arenas is grassroots.
+    if any(label not in PUBLIC_ROLE_ARENAS for label in arenas):
+        for field in ("author", "author_fullname"):
+            value = source_out.get(field)
+            if isinstance(value, str) and value.strip():
+                source_out[field] = pseudonymise(value)
     if relevance:
         source_out["relevance"] = "relevant"
     out: dict[str, Any] = {
