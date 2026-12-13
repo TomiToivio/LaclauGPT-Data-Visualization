@@ -518,7 +518,7 @@ def public_record(
                 return None
             if label not in arenas:
                 arenas.append(label)
-    if not arenas or ("grassroots" in arenas and not relevance):
+    if not arenas:
         return None
     source_out = _pick(source, ALLOWED_SOURCE)
     source_out.update(role="public", public_identity="public_role_only", arena=" + ".join(arenas))
