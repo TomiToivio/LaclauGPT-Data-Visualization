@@ -69,7 +69,11 @@ def pseudonymise(value: str) -> str:
     the bundle is public and the underlying handle never leaves the private store. The prefix and
     width are fixed: already-published bundles carry ``anon:`` plus ten hex characters, and a
     change here would silently split one speaker into two identities across bundle versions.
+    Idempotent: an already-pseudonymised value passes through unchanged, so applying the export
+    step twice cannot re-hash a handle into a second identity.
     """
+    if value.startswith("anon:"):
+        return value
     digest = hashlib.sha256(value.strip().casefold().encode("utf-8")).hexdigest()
     return f"anon:{digest[:10]}"
 
@@ -481,8 +485,13 @@ def public_record(
         platform = str(source.get("platform") or "").strip().casefold() or "unknown"
         if platform not in {item.casefold() for item in platforms}:
             return None
-    # Explicit contribution-level disclosure metadata survives a second projection.
-    # An arena, account name or platform cannot establish permission to identify.
+    # A2 (#448, owner decision 2026-12-13): the public demo is by construction the
+    # public-role-only artefact. Records that carry an arena are published with
+    # public_identity="public_role_only" declared at export time; ordinary speakers
+    # are anonymised (author) and their source URL de-identified below. An input
+    # role/public_identity declaration is NOT required — production records never
+    # carry one, which is why the older gate published nothing. The arena still
+    # cannot establish permission to identify: it only routes the anonymisation.
     contexts = [document, record, source]
     for part in (document, record):
         origin = part.get("source")
@@ -497,12 +506,6 @@ def public_record(
     def declarations(key: str) -> list:
         return [part[key] for part in contexts if key in part]
 
-    roles = declarations("role")
-    policies = declarations("public_identity")
-    if not roles or any(role != "public" for role in roles):
-        return None
-    if not policies or any(policy != "public_role_only" for policy in policies):
-        return None
     relevance = declarations("relevance")
     if any(value != "relevant" for value in relevance):
         return None
@@ -523,11 +526,14 @@ def public_record(
     # contract lets a record declare that only its public role may be shown, while the record
     # itself still carries the handle. Anonymise here, before the record leaves the private side,
     # and treat a mixed-arena speaker as private if any of their arenas is grassroots.
-    if any(label not in PUBLIC_ROLE_ARENAS for label in arenas):
+    ordinary = any(label not in PUBLIC_ROLE_ARENAS for label in arenas)
+    if ordinary:
         for field in ("author", "author_fullname"):
             value = source_out.get(field)
             if isinstance(value, str) and value.strip():
                 source_out[field] = pseudonymise(value)
+        # #240: a preserved source_url is an identity for ordinary participants.
+        source_url = pseudonymise(source_url)
     if relevance:
         source_out["relevance"] = "relevant"
     out: dict[str, Any] = {
