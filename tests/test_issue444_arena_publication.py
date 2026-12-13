@@ -45,8 +45,10 @@ class ArenaPublication(unittest.TestCase):
         self.assertEqual(row["source_url"], "https://example.invalid/fixture")
 
     def test_grassroots_published_anonymised_and_deidentified(self):
+        # A2: a grassroots record needs NO relevance declaration — it is
+        # published anonymised and its source URL de-identified.
         row = public_record(self.record(
-            arena="grassroots", relevance="relevant",
+            arena="grassroots",
             source={"platform": "mastodon", "author": "Handle123"}))
         self.assertIsNotNone(row)
         assert row is not None
