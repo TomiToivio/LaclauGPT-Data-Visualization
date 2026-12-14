@@ -123,15 +123,33 @@ class LiveSnapshot:
     page_size: int
 
 
+#: Unified topical tags (#324). A view shows one tag at a time, as the owner's export rule requires: a
+#: pooled view mixes denominators nobody can state, and a multi-tagged record would be counted in several.
+VALID_TAGS: tuple[str, ...] = ("AI", "HU", "BR", "KE", "VE", "FI", "EU")
+
+
+def tag_query(tag: str | None) -> dict[str, str]:
+    """The query fragment for one tag, or an empty mapping for the untagged project view.
+
+    Kept separate and pure so the rule is testable without a database, and so the same fragment cannot drift
+    between the record read and the counts that accompany it.
+    """
+    if tag is None:
+        return {}
+    if tag not in VALID_TAGS:
+        raise ValueError(f"unknown tag {tag!r}; expected one of {', '.join(VALID_TAGS)}")
+    return {"tags": tag}
+
+
 def load_ai26_snapshot(
-    settings: Settings, *, limit: int | None = DEFAULT_PAGE_SIZE
+    settings: Settings, *, limit: int | None = DEFAULT_PAGE_SIZE, tag: str | None = None
 ) -> LiveSnapshot:
     """Read a bounded project-scoped snapshot using canonical durable analysis results."""
     if not settings.mongodb_uri:
         raise RuntimeError("AI26 dashboard requires a private MongoDB URI")
     limit = max(1, min(int(limit), MAX_PAGE_SIZE)) if limit is not None else None
     names = ai26_collection_names(settings)
-    query = {"project_id": AI26_PROJECT_ID}
+    query = {"project_id": AI26_PROJECT_ID, **tag_query(tag)}
     started = time.perf_counter()
     client = _mongo_client(settings)
     try:
