@@ -30,7 +30,7 @@ assert _spec and _spec.loader
 bundle = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bundle)
 
-from laclaugpt_visualization.canonical import (  # noqa: E402
+from laclaugpt_visualization.canonical import (
     flatten_canonical,
     reconstruct_canonical,
     unwrap_envelope,
