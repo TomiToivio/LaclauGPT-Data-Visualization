@@ -34,6 +34,7 @@ from laclaugpt_visualization.ai26_database import (
     AI26_PROJECT_ID,
     DEFAULT_PAGE_SIZE,
     MAX_PAGE_SIZE,
+    VALID_TAGS,
     LiveSnapshot,  # noqa: F401 -- compatibility import
     _as_utc_timestamp,  # noqa: F401 -- compatibility import
     _merge_record,  # noqa: F401 -- compatibility import
@@ -334,8 +335,12 @@ def run() -> None:
     )
     if st.sidebar.button("Refresh now"):
         st.cache_data.clear()
+    # #324: one tag at a time. "All" is the project view, which is what the dashboard showed before tags
+    # existed; a selected tag narrows both the records and the counts beside them.
+    tag_choice = st.sidebar.selectbox("Tag", ("All", *VALID_TAGS), index=0)
+    selected_tag = None if tag_choice == "All" else tag_choice
     try:
-        snapshot = load_ai26_snapshot(settings, limit=int(page_size))
+        snapshot = load_ai26_snapshot(settings, limit=int(page_size), tag=selected_tag)
     except (OSError, RuntimeError, ValueError, TimeoutError) as exc:
         st.error(
             "The AI26 live data source is unavailable. Check the private MongoDB "
