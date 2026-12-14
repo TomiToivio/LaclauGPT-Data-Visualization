@@ -123,7 +123,9 @@ class LiveSnapshot:
     page_size: int
 
 
-def load_ai26_snapshot(settings: Settings, *, limit: int | None = DEFAULT_PAGE_SIZE) -> LiveSnapshot:
+def load_ai26_snapshot(
+    settings: Settings, *, limit: int | None = DEFAULT_PAGE_SIZE
+) -> LiveSnapshot:
     """Read a bounded project-scoped snapshot using canonical durable analysis results."""
     if not settings.mongodb_uri:
         raise RuntimeError("AI26 dashboard requires a private MongoDB URI")
@@ -134,23 +136,38 @@ def load_ai26_snapshot(settings: Settings, *, limit: int | None = DEFAULT_PAGE_S
     client = _mongo_client(settings)
     try:
         db = client[settings.mongodb_database]
+
         def read(name: str):
             cursor = db[names[name]].find(query).sort("_id", -1)
             return list(cursor.limit(limit)) if limit is not None else list(cursor)
 
         records = read("records")
-        # #757: a result row is not a document. Select one current result per source identity
-        # before joining, and count documents rather than rows, or every AI26 denominator is
-        # inflated by the number of re-analyses.
+        # #471: bound the analysis window to the identities of the loaded records, not to an
+        # independent alphabetical-first limit. The analysis aggregation groups by source_url
+        # and then sorts alphabetically before $limit, so a fresh result whose URL sorts after
+        # the window previously rendered collection-only even though it was current. Reading
+        # the record window first and passing its identities makes the analysis window exactly
+        # the displayed records. #757: one current result per source identity before joining;
+        # count documents, not rows, or every AI26 denominator is inflated by re-analyses.
+        # Unbounded reads keep the old all-visible behaviour: orphan analyses (records not yet
+        # present in the record store) must not be dropped silently.
+        identities = None
+        if limit is not None:
+            identities = [identity for record in records if (identity := _identity(record))]
         analyses = select_current_results(
-            db[names["analyzed"]], project_id=AI26_PROJECT_ID, limit=limit
+            db[names["analyzed"]],
+            project_id=AI26_PROJECT_ID,
+            source_urls=identities,
+            limit=limit,
         )
         # Public credentials need no access to operational collections.
         processing = [] if settings.demo_mode else read("processing")
         counts = {
             "records": db[names["records"]].count_documents(query),
             "analyzed": count_current_results(db[names["analyzed"]], project_id=AI26_PROJECT_ID),
-            "processing": 0 if settings.demo_mode else db[names["processing"]].count_documents(query),
+            "processing": 0
+            if settings.demo_mode
+            else db[names["processing"]].count_documents(query),
         }
         newest_analyzed = db[names["analyzed"]].find_one(
             {**query, "created_at": {"$exists": True, "$ne": None}},
