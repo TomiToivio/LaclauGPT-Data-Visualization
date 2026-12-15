@@ -1,3 +1,25 @@
+## Public vs private: where this repository sits (owner rule, 2026-12-15)
+
+This repository is **public and open source**: it is for work anybody could pick up, reproduce and extend.
+Actual research projects — EP24, AI26, FI27, HU26 and the rest — and their manuscripts, codebooks, sampling
+frames, results and coordination belong in `TomiToivio/LaclauGPT-Private`, including the issues that
+coordinate them.
+
+Apply the three-question test before placing anything here:
+
+1. Names a study, dataset, manuscript, person or result → **private**.
+2. A stranger could build and test it from synthetic fixtures and public documentation → **public**.
+3. A published paper depends on this exact code → **public and frozen** (reproducibility artefact; no new
+   features).
+
+Generic collectors, engines, contracts, schemas, the visualisation library and their synthetic tests stay
+here. A study adapter does not, and a change meaningful only for one study is not added here — it belongs in
+the private repository even when it touches a public module. A defect found during a study run is still a
+public issue when the defect is in generic code.
+
+Full rule, examples, and the measured migration backlog of study-named paths already in the public trees:
+[PUBLIC_PRIVATE_BOUNDARY.md](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/PUBLIC_PRIVATE_BOUNDARY.md).
+
 ## Editing regimes: human-only papers, human-in-the-loop everything else (issue #247)
 
 **The four scientific manuscripts are human-only.** They are written by Tomi Toivio (tomi.toivio@helsinki.fi).
