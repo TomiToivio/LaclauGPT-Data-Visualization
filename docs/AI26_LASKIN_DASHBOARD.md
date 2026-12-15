@@ -115,6 +115,41 @@ The guard lives in `deploy/preflight-checkout-ai26.py` and can be run alone:
 .venv/bin/python deploy/preflight-checkout-ai26.py --repo-root .
 ```
 
+### Content guard: does the page render? (#476)
+
+`deploy/preflight-checkout-ai26.py` proves which code is about to serve. It cannot prove the page
+renders anything, and neither can `/_stcore/health`: that endpoint is Tornado liveness, and it
+answers 200 while the script shows a header and an error. Measured 2026-12-15 — a stale
+`demo_mode` / `demo_source=live` pair left the researcher dashboard rendering
+`Public live database access is disabled …` with no tabs and no data, while the unit stayed
+`active`, the bind address was correct, the checkout was current, and three checkers reported
+healthy because all three asked the port rather than the page.
+
+`deploy/check-dashboard-content.py` asks the page. It renders the unit's own entry point headlessly
+with `streamlit.testing`, under the unit's environment file, and reports one verdict:
+
+```bash
+python deploy/check-dashboard-content.py \
+    --entry <serving-root>/src/<package>/dashboard.py \
+    --env-file <private-root>/<study>/dashboard.env \
+    --min-tabs 3 --min-dataframes 1 --json
+```
+
+- `ok` (exit 0) — rendered, with at least the configured tabs and dataframes;
+- `empty` (exit 1) — rendered without raising, but the structure is below the thresholds. An empty
+  page is not a healthy page; the first `st.error` text the page showed is quoted in the reason, so
+  the operator sees the cause rather than only the symptom;
+- `error` (exit 1) — the script raised; the exception text is kept.
+
+Exit 2 means the invocation itself is wrong: a missing entry point, a missing environment file, or
+no `streamlit` in the interpreter that would serve the unit. Host layout is an argument and never a
+tracked default, so this public repository stays free of deployment paths. No browser, no new
+dependency, no write: the probe reads only what the app itself reads.
+
+The hourly AI26 pipeline check on the serving host calls it and reports `dashboard.content` beside
+the existing stage verdicts, so a rendered-but-empty surface becomes a stage reason instead of a
+silent green.
+
 ## systemd
 
 Use `deploy/laclaugpt-visualization-laskin-ai26.service.example` as a template. Replace these placeholders locally:
