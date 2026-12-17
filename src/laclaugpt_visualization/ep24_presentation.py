@@ -166,6 +166,26 @@ def researcher_csv(frame: pd.DataFrame) -> bytes:
     return safe.to_csv(index=False).encode("utf-8-sig")
 
 
+def search_records(frame: pd.DataFrame, query: str) -> tuple[pd.Series, list[str]]:
+    """Case-insensitive substring search over the researcher-visible display fields.
+
+    Returns the matching-row mask and the labels of the display fields that contained the
+    substring. Hidden technical columns are not searched: they are not part of the
+    researcher frame and must not leak into results.
+    """
+    if not query or not query.strip():
+        return pd.Series(True, index=frame.index), []
+    safe = researcher_frame(frame)
+    if len(safe.columns):
+        safe = safe.fillna("")
+    needle = query.strip().casefold()
+    matches = safe.apply(
+        lambda column: column.astype(str).str.casefold().str.contains(needle, regex=False)
+    )
+    mask = matches.any(axis=1) if len(matches.columns) else pd.Series(False, index=frame.index)
+    return mask, [str(column) for column in safe.columns if bool(matches[column].any())]
+
+
 def hydrate_record(root: str | Path, row: Mapping) -> dict:
     """Load long evidence lazily for one selected video, supporting both existing bundle shapes."""
     result = dict(row)
