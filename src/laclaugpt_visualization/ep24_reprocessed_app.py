@@ -104,6 +104,7 @@ from laclaugpt_visualization.ep24_presentation import (
     render_inspector,
     render_overview,
     researcher_csv,
+    search_records,
 )
 
 st.set_page_config(page_title="EP24 Reprocessed", layout="wide")
@@ -183,6 +184,25 @@ if date_field is not None:
                                         min_value=beginning, max_value=ending)
         if isinstance(picked, (tuple, list)) and len(picked) == 2:
             frame = frame.loc[dates.dt.date.between(picked[0], picked[1])]
+search_text = st.sidebar.text_input(
+    "Search all record text",
+    placeholder="Title, transcript, summary, themes…",
+    help=("Case-insensitive substring search over the researcher-visible text fields "
+          "(title, transcript, summaries, themes, notes, …). Hidden technical fields are not "
+          "searched. Combines with the filters above."),
+)
+if search_text.strip():
+    matched_before_search = len(frame)
+    mask, matched_fields = search_records(frame, search_text)
+    frame = frame.loc[mask]
+    shown_fields = ", ".join(matched_fields[:6])
+    if len(matched_fields) > 6:
+        shown_fields += f" (+{len(matched_fields) - 6} more)"
+    st.sidebar.caption(
+        f"{len(frame):,} of {matched_before_search:,} filtered records contain \"{search_text.strip()}\"."
+        + (f" Matched fields: {shown_fields}." if matched_fields else " No field matched.")
+        + " Substring search over researcher-visible fields only."
+    )
 view = st.sidebar.radio("Research view", [
     "Corpus overview", "Video browser", "Pipeline overview", "Multimodal · Steps 0–5",
     "Laclaudian discourse · Step 6", "DNA · Step 7",
