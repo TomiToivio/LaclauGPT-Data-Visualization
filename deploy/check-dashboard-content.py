@@ -36,6 +36,8 @@ that printed them would leak the credentials the unit was given.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import sys
@@ -73,7 +75,13 @@ def probe(entry: Path, timeout: int, min_tabs: int, min_dataframes: int) -> dict
     from streamlit.testing.v1 import AppTest
 
     report: dict = {"entry": str(entry), "status": "error"}
-    app = AppTest.from_file(str(entry), default_timeout=timeout).run()
+    # `AppTest.run()` lets the ScriptRunner write its own diagnostics to the process
+    # stdout/stderr; with streamlit >= 1.58 an unhandled exception is rendered there as a
+    # rich ANSI traceback. In `--json` mode stdout must stay a single JSON document (#482),
+    # so capture the runner's noise and carry it in the report instead.
+    runner_log = io.StringIO()
+    with contextlib.redirect_stdout(runner_log), contextlib.redirect_stderr(runner_log):
+        app = AppTest.from_file(str(entry), default_timeout=timeout).run()
     exceptions = [str(e.value) for e in app.exception]
     errors = [str(e.value) for e in getattr(app, "error", [])]
     warnings = [str(w.value) for w in getattr(app, "warning", [])]
@@ -91,6 +99,7 @@ def probe(entry: Path, timeout: int, min_tabs: int, min_dataframes: int) -> dict
             "dataframe_count": len(app.dataframe),
             "metric_count": len(getattr(app, "metric", [])),
             "metrics": dict(list(metrics.items())[:6]),
+            "runner_log": runner_log.getvalue(),
         }
     )
     if exceptions:
