@@ -198,6 +198,7 @@ def run_demo(settings: Settings) -> None:
     st.set_page_config(page_title="LaclauGPT AI26 Public Demo", layout="wide")
     render_header()
     st.caption("Public demonstration of non-official AI26 research · read-only")
+    st.markdown(demo_about.PROJECT_LINKS, unsafe_allow_html=False)
     st.warning(CAVEAT)
     if settings.project_id.casefold() != AI26_PROJECT_ID:
         # Issue #342: EP24 is an official university project and is permanently out of scope for

@@ -1,5 +1,13 @@
 # LaclauGPT Data Visualization
 
+[Project website](https://tomitoivio.github.io/LaclauGPT/) · [Research and citation](https://tomitoivio.github.io/LaclauGPT/research/) · [Read-only demo](https://laclaugpt.site/)
+
+**Other repositories** · [LaclauGPT](https://github.com/TomiToivio/LaclauGPT#readme) · [Data Collection](https://github.com/TomiToivio/LaclauGPT-Data-Collection#readme) · [Data Analysis](https://github.com/TomiToivio/LaclauGPT-Data-Analysis#readme)
+
+Compare provisional annotations with the available evidence and consider alternative readings. Researchers make the final interpretation. The public demo supports exploration only. Review changes and settings belong in an authorised workspace.
+
+[Published short-video study](https://hrcak.srce.hr/352155) · [AI contestation draft](https://github.com/TomiToivio/LaclauGPT/blob/main/LaclauGPT_Ideological_Contestation_Over_AI.md) · [HEPP slides, 21 December 2026 (PPTX)](https://github.com/TomiToivio/LaclauGPT/raw/refs/heads/main/docs/assets/HEPP-2026-12-21-LaclauGPT.pptx)
+
 [![tests](https://github.com/TomiToivio/LaclauGPT-Data-Visualization/actions/workflows/tests.yml/badge.svg)](https://github.com/TomiToivio/LaclauGPT-Data-Visualization/actions/workflows/tests.yml)
 
 [![DOI](https://zenodo.org/badge/github/1371783398.svg)](https://doi.org/10.5281/zenodo.24715116)
@@ -60,7 +68,7 @@ One generic pipeline is the approved direction: projects are versioned configura
 - [Four manuscripts](https://github.com/TomiToivio/LaclauGPT/blob/main/MANUSCRIPTS.md) — separate unpublished publications, written and edited only by Tomi Toivio; only the AI26 project plan has a dated deadline.
 - [AI26 arena labels and publication boundary](docs/AI26_ARENA_LABELS.md) — displays the shared arena vocabulary; never assigns one.
 - [Theory and methodology](https://github.com/TomiToivio/LaclauGPT/blob/main/THEORY.md) — Ernesto Laclau and Chantal Mouffe, supported by computational social science.
-- [Research website](https://tomitoivio.github.io/LaclauGPT/) · [Roadmap](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/ROADMAP.md).
+- [Roadmap](https://github.com/TomiToivio/LaclauGPT/blob/main/docs/ROADMAP.md).
 
 Software evolves continuously on `main`; historical phase labels are archival, not milestones. Model outputs are provisional evidence-linked interpretations for human review, not autonomous scientific conclusions. Keep research data, credentials and private operational configuration outside public Git.
 
