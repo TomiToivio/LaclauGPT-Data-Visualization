@@ -6,7 +6,7 @@
 
 Compare provisional annotations with the available evidence and consider alternative readings. Researchers make the final interpretation. The public demo supports exploration only. Review changes and settings belong in an authorised workspace.
 
-[Published short-video study](https://hrcak.srce.hr/352155) · [AI contestation draft](https://github.com/TomiToivio/LaclauGPT/blob/main/LaclauGPT_Ideological_Contestation_Over_AI.md) · [HEPP slides, 21 December 2026 (PPTX)](https://github.com/TomiToivio/LaclauGPT/raw/refs/heads/main/presentations/HEPP-2026-12-21-LaclauGPT.pptx)
+[Published short-video study](https://hrcak.srce.hr/352155) · [AI contestation draft](https://github.com/TomiToivio/LaclauGPT/blob/main/LaclauGPT_Ideological_Contestation_Over_AI.md) · [HEPP slides, 21 December 2026 (PPTX)](https://github.com/TomiToivio/LaclauGPT/raw/refs/heads/main/docs/assets/HEPP-2026-12-21-LaclauGPT.pptx)
 
 [![tests](https://github.com/TomiToivio/LaclauGPT-Data-Visualization/actions/workflows/tests.yml/badge.svg)](https://github.com/TomiToivio/LaclauGPT-Data-Visualization/actions/workflows/tests.yml)
 

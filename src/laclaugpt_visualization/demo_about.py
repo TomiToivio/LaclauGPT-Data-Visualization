@@ -38,7 +38,7 @@ RESEARCH = (
     "proposes comparing elite, parliamentary and grassroots discourse. "
     "The proposed perspectives are hypotheses to examine, not measured political affiliations.\n\n"
     f"[HEPP seminar slides, 21 December 2026 (PPTX)]({SOURCE_REPOSITORY}/raw/refs/heads/main/"
-    "presentations/HEPP-2026-12-21-LaclauGPT.pptx)"
+    "docs/assets/HEPP-2026-12-21-LaclauGPT.pptx)"
 )
 
 GUIDE = (
