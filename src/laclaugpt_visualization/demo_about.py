@@ -22,8 +22,38 @@ PUBLICATION_POLICY = (
     "https://github.com/TomiToivio/LaclauGPT/blob/main/docs/DATA_PUBLICATION_POLICY.md"
 )
 
+PROJECT_LINKS = (
+    f"[Project website]({METHODS_SITE}) · [Research and citation]({METHODS_SITE}research/) · "
+    f"[LaclauGPT]({SOURCE_REPOSITORY}) · "
+    f"[Collection]({SOURCE_REPOSITORY}-Data-Collection#readme) · "
+    f"[Analysis]({SOURCE_REPOSITORY}-Data-Analysis#readme) · "
+    f"[Visualization]({SOURCE_REPOSITORY}-Data-Visualization#readme)"
+)
+
+RESEARCH = (
+    "**Published study** · [Palonen et al. (2026)](https://hrcak.srce.hr/352155) "
+    "applied AC/DT to short videos during the European elections.\n\n"
+    "**Draft** · [Ideological Contestation Over AI]"
+    f"({SOURCE_REPOSITORY}/blob/main/LaclauGPT_Ideological_Contestation_Over_AI.md) "
+    "proposes comparing elite, parliamentary and grassroots discourse. "
+    "The proposed perspectives are hypotheses to examine, not measured political affiliations.\n\n"
+    f"[HEPP seminar slides, 21 December 2026 (PPTX)]({SOURCE_REPOSITORY}/raw/refs/heads/main/"
+    "presentations/HEPP-2026-12-21-LaclauGPT.pptx)"
+)
+
+GUIDE = (
+    "Digital ethnography adds field observations to post-API collection. After preprocessing, "
+    "multimodal social semiotics examines words, sounds and images. Laclau and Mouffe’s discourse "
+    "theory guides the analysis of political demands. Further strategies are experimental and optional.\n\n"
+    "Try a filter in **Explore**, compare connections in **Networks**, then inspect the available "
+    "evidence in **Records**. For example, an invented headline about ‘AI saving time’ might "
+    "promise shorter hours or imply job losses. Check the context before deciding. "
+    "Researchers make the final interpretation. This read-only demo cannot edit records or settings."
+)
+
 DESCRIPTION = (
-    "LaclauGPT is an open-source **AC/DT** (Anarcho-Computational/Discourse-Theoretical) pipeline for "
+    f"[LaclauGPT]({SOURCE_REPOSITORY}) is an open-source **AC/DT** "
+    f"([Anarcho-Computational/Discourse-Theoretical]({METHODS_SITE})) pipeline for "
     "collecting, analysing and visualising research data, created by Tomi Toivio in HEPP at the University "
     "of Helsinki for the 2024 European Parliament election study and developed since then as reusable "
     "Collection, Analysis and Visualization modules. AC/DT treats method as an interpretive practice: a "
@@ -78,13 +108,9 @@ def about_markdown(provenance: BundleProvenance) -> str:
             DESCRIPTION,
             "**Dataset scope.** " + scope_line(provenance),
             BOUNDARY,
-            "**Method and code.** [Research site and documentation]("
-            + METHODS_SITE
-            + ") · [Source repository]("
-            + SOURCE_REPOSITORY
-            + ") · [Data publication policy]("
-            + PUBLICATION_POLICY
-            + ")",
+            GUIDE,
+            RESEARCH,
+            f"[Data publication policy]({PUBLICATION_POLICY})",
         ]
     )
 

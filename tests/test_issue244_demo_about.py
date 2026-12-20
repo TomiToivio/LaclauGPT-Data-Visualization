@@ -12,6 +12,7 @@ from pathlib import Path
 
 from laclaugpt_visualization.demo_about import (
     METHODS_SITE,
+    PROJECT_LINKS,
     PUBLICATION_POLICY,
     SOURCE_REPOSITORY,
     about_markdown,
@@ -49,6 +50,8 @@ def test_about_block_links_the_methods_site_and_the_source_repository():
     text = about_markdown(manifest())
     assert f"]({METHODS_SITE})" in text
     assert f"]({SOURCE_REPOSITORY})" in text
+    assert f"]({METHODS_SITE})" in PROJECT_LINKS
+    assert f"]({SOURCE_REPOSITORY})" in PROJECT_LINKS
     assert f"]({PUBLICATION_POLICY})" in text
 
 
@@ -81,3 +84,14 @@ def test_a_test_artifact_is_not_presented_as_the_publication_scope():
     line = scope_line(manifest(is_full_corpus=False))
     assert "test artifact" in line
     assert "not the publication scope" in line
+
+
+def test_navigation_and_evidence_guide():
+    for module in ("Collection", "Analysis", "Visualization"):
+        assert f"]({SOURCE_REPOSITORY}-Data-{module}#readme)" in PROJECT_LINKS
+    assert f"]({METHODS_SITE}research/)" in PROJECT_LINKS
+    text = about_markdown(manifest(is_full_corpus=False))
+    assert "Published study" in text and "https://hrcak.srce.hr/352155" in text
+    assert "Draft" in text and "LaclauGPT_Ideological_Contestation_Over_AI.md" in text
+    assert "HEPP-2026-12-21-LaclauGPT.pptx" in text
+    assert "read-only" in text and "invented headline" in text
