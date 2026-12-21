@@ -88,10 +88,10 @@ def resolve_kb_root(
         if (candidate / "knowledge_base").is_dir():
             return candidate
     if fallbacks is None:
-        fallbacks = (
-            Path("/mnt/workspace/LaclauGPT-Private"),
-            Path.home() / "work" / "LaclauGPT-Private",
-        )
+        # No absolute host paths in this public repository: the deployment sets
+        # LACLAUGPT_KB_ROOT (or LACLAUGPT_PRIVATE_ROOT). A relative sibling
+        # checkout is the only convention that is safe to encode here.
+        fallbacks = (Path("LaclauGPT-Private"),)
     for candidate in fallbacks:
         if (candidate / "knowledge_base").is_dir():
             return candidate
