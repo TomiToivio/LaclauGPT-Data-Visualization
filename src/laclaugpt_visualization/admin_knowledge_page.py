@@ -36,8 +36,8 @@ MANIFEST_RELATIVE = Path("knowledge_base") / "files.sha256"
 __all__ = [
     "KB_ROOT_ENV",
     "AdminProfileError",
-    "guide_root",
     "guide_path",
+    "guide_root",
     "manifest_path",
     "manifest_summary",
     "read_guide",

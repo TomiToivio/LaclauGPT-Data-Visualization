@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import pytest
 
-from laclaugpt_visualization.admin_profile import AdminProfileError
 from laclaugpt_visualization.admin_knowledge_page import (
     KB_ROOT_ENV,
     guide_path,
@@ -19,6 +18,7 @@ from laclaugpt_visualization.admin_knowledge_page import (
     render_admin_knowledge,
     require_admin,
 )
+from laclaugpt_visualization.admin_profile import AdminProfileError
 from laclaugpt_visualization.config import Settings
 
 
