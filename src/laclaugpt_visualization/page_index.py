@@ -152,6 +152,12 @@ STANDALONE: tuple[Page, ...] = (
         "",
         "Streamlit multipage: the RDF knowledge graph",
     ),
+    Page(
+        "Knowledge Base",
+        f"{PACKAGE}/pages/Knowledge_Base.py",
+        "",
+        "Streamlit multipage: researcher guide, change ledger and sync state (#330)",
+    ),
 )
 
 
