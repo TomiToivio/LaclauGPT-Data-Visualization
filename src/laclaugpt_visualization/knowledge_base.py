@@ -89,9 +89,10 @@ def resolve_kb_root(
             return candidate
     if fallbacks is None:
         # No absolute host paths in this public repository: the deployment sets
-        # LACLAUGPT_KB_ROOT (or LACLAUGPT_PRIVATE_ROOT). A relative sibling
-        # checkout is the only convention that is safe to encode here.
-        fallbacks = (Path("LaclauGPT-Private"),)
+        # LACLAUGPT_KB_ROOT (or LACLAUGPT_PRIVATE_ROOT). Otherwise look for a
+        # sibling checkout next to this repository, computed from this file.
+        repo_root = Path(__file__).resolve().parents[2]
+        fallbacks = (repo_root.parent / "LaclauGPT-Private", Path("LaclauGPT-Private"))
     for candidate in fallbacks:
         if (candidate / "knowledge_base").is_dir():
             return candidate
