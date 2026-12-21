@@ -127,6 +127,7 @@ The public demo mounts only Explore, Networks and Records. See the [researcher w
 | Control Plane | [`src/laclaugpt_visualization/pages/Control_Plane.py`](src/laclaugpt_visualization/pages/Control_Plane.py) | Streamlit multipage: local snapshots and operations |
 | Graph + Context Explorer | [`src/laclaugpt_visualization/pages/Graph_Context_Explorer.py`](src/laclaugpt_visualization/pages/Graph_Context_Explorer.py) | Streamlit multipage: graph and retrieval context side by side |
 | RDF explorer | [`src/laclaugpt_visualization/pages/rdf_explorer.py`](src/laclaugpt_visualization/pages/rdf_explorer.py) | Streamlit multipage: the RDF knowledge graph |
+| Knowledge Base | [`src/laclaugpt_visualization/pages/Knowledge_Base.py`](src/laclaugpt_visualization/pages/Knowledge_Base.py) | Streamlit multipage: researcher guide, change ledger and sync state (#330) |
 
 ### Where things are
 
