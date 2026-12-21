@@ -14,6 +14,7 @@ from laclaugpt_visualization.config import get_settings
 from laclaugpt_visualization.admin_profile import is_admin_mode
 from laclaugpt_visualization.admin_wiki_page import render_admin_wiki
 from laclaugpt_visualization.admin_codebooks_page import render_admin_codebooks
+from laclaugpt_visualization.admin_knowledge_page import render_admin_knowledge
 from laclaugpt_visualization.admin_datasets_page import render_admin_datasets
 from laclaugpt_visualization.admin_resolution_page import render_admin_resolution
 from laclaugpt_visualization.data import filter_frame, load_frame
@@ -1425,6 +1426,8 @@ def _render_mode(frame, mode: str) -> None:
         )
         labels.append("Admin Resolution")
         pages.append(lambda current_frame: render_admin_resolution(get_settings()))
+        labels.append("Admin Knowledge")
+        pages.append(lambda current_frame: render_admin_knowledge(get_settings()))
     for tab, page in zip(st.tabs(labels), pages, strict=True):
         with tab:
             page(frame)
